@@ -1,0 +1,19 @@
+.PHONY: gen gen-proto gen-openapi gen-certs tidy
+
+gen: gen-proto gen-openapi gen-certs
+
+gen-proto:
+	protoc --proto_path=contracts/proto \
+		--go_out=backend-go/internal/gen --go_opt=module=backend-go/internal/gen \
+		--go-grpc_out=backend-go/internal/gen --go-grpc_opt=module=backend-go/internal/gen \
+		contracts/proto/ml.proto
+
+gen-openapi:
+	oapi-codegen -config contracts/openapi/oapi-codegen.yaml contracts/openapi/openapi.yaml
+
+gen-certs:
+	openssl genrsa -out certs/private.pem 2048
+	openssl rsa -in certs/private.pem -pubout -out certs/public.pem
+
+tidy:
+	cd backend-go && go mod tidy

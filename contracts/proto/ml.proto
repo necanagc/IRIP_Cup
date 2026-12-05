@@ -1,0 +1,4 @@
+syntax = "proto3";
+package ml;
+
+option go_package = "backend-go/internal/gen/proto/ml;mlpb";
