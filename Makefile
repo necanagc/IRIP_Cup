@@ -1,4 +1,4 @@
-.PHONY: gen gen-proto gen-openapi gen-certs tidy
+.PHONY: gen gen-proto gen-openapi gen-certs tidy seed
 
 gen: gen-proto gen-openapi gen-certs
 
@@ -17,3 +17,5 @@ gen-certs:
 
 tidy:
 	cd backend-go && go mod tidy
+
+seed:
