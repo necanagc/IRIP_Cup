@@ -12,7 +12,7 @@
 flowchart LR
     Student["Студент<br/>(черновая проверка, отправка, версии)"] --> System["«МИРЭА Нормоконтроль»<br/>(Web UI, Proxy, Go Core, Python ML,<br/>PostgreSQL, Redis, Local File Store)"]
     Teacher["Преподаватель<br/>(проверка групп, отчёты, комментарии)"] --> System
-    Admin["Администратор кафедры<br/>(группы, YAML-профили ГОСТ, статистика)"] --> System
+    Admin["Администратор кафедры<br/>(учебные группы, статистика)"] --> System
     System -. "Планируется на пилоте:<br/>точка входа, роли, группы" .-> SDO["СДО / ЛКС РТУ МИРЭА<br/>(внешняя система вуза)"]
 ```
 
@@ -51,8 +51,8 @@ flowchart LR
 * `domain/` (`domain.go`, `errors.go`) — доменные модели (`ParsedDocument`, `CheckReport`, `SubmissionVersion`, `GostProfile`) и ошибки бизнес-логики.
 * `config/` (`config.go`) — конфигурация через переменные окружения / YAML (лимиты `.docx`, размер пула воркеров, таймауты).
 * `security/` (`hash.go`, `jwt.go`) — хеширование паролей и выдача/валидация JWT-токенов (RBAC).
-* `service/` (`auth.go`, `submission.go`, `management.go`) — сценарии авторизации, проверки/сдачи работ, управления группами и пресетами.
-* `docx/` (`parser.go`, `styles.go`, `extractor.go`) и `gost/` (`loader.go`, `rules.go`, `checker.go`) — потоковый разбор OOXML в памяти и проверка по YAML-профилям (`configs/gost_profiles/`).
+* `service/` (`auth.go`, `submission.go`, `management.go`) — сценарии авторизации, проверки/сдачи работ и управления учебными группами.
+* `docx/` (`parser.go`, `styles.go`, `extractor.go`) и `gost/` (`loader.go`, `rules.go`, `checker.go`) — потоковый разбор OOXML в памяти и проверка по единому базовому YAML-эталону ГОСТ 7.32 (`configs/gost_profiles/gost_7_32_base.yaml`).
 * `repository/` (`db_repository.go`, `file_repository.go`, `redis_repository.go`, `storage/`) — доступ к PostgreSQL (`pgxpool`), файлам в `data/uploads/` (с хранением только `storage_ref` в БД) и очереди/кэшу в Redis.
 * `worker/` (`worker.go`) и `transport/grpc/` (`ml_client.go`) — пул горутин, забирающий задачи из `ai_queue` и синхронно вызывающий stateless `Python ML Service` по gRPC.
 
@@ -137,8 +137,8 @@ erDiagram
   * комментарии и оценки (`TeacherComment`, `CheckReport`) — хранятся в **PostgreSQL**.
 * **Доступ по ролям (JWT / RBAC на стороне `Go Core Service`):**
   * **Студент** видит только собственные сдачи и отчёты; доступ к чужой работе по прямому URL блокируется.
-  * **Преподаватель** видит работы и отчёты только закреплённых за ним учебных групп, может оставлять комментарии и управлять пресетами.
-  * **Администратор** управляет учебными группами, профилями ГОСТ и просматривает агрегированную статистику.
+  * **Преподаватель** видит работы и отчёты только закреплённых за ним учебных групп и может оставлять комментарии.
+  * **Администратор** управляет учебными группами и просматривает агрегированную статистику.
 * **Передача во внешние сервисы:** отсутствует (включая ML-модуль — инференс локальный).
 
 ---

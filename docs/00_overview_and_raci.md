@@ -82,7 +82,7 @@
 | Go Core: Redis-очередь, AI Worker Pool, gRPC-клиент (`internal/worker`, `internal/transport/grpc`) | **R** | I | C | **A / R** | C |
 | Python ML Service: ONNX-модель, стилометрия, `grpcio` сервер (`backend-python`) | I | I | I | C | **A / R** |
 | `.proto` и OpenAPI контракты (`contracts/`) | I | C | C | **A / R** | **R** |
-| YAML-профили ГОСТ и обезличенные тестовые документы (`configs/gost_profiles`, `testdata`) | **A / R** | **R** | C | C | I |
+| Базовый YAML-эталон ГОСТ 7.32 и обезличенные тестовые документы (`configs/gost_profiles`, `testdata`) | **A / R** | **R** | C | C | I |
 | Инфраструктура: Docker Compose, Angie Reverse Proxy, сервер деплоя (`deployments/`, `Makefile`) | C | R | C | **A / R** | C |
 
 ### 3.3. Организационные этапы, фиксация и защита
