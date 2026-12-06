@@ -93,15 +93,15 @@ make seed
 | [docs/09_presentation_and_vision.md](docs/09_presentation_and_vision.md) | Видение продукта, структура презентации 7+1 и карточки инцидентов |
 | [docs/10_declaration.md](docs/10_declaration.md) | Декларация команды (наработки, ИИ, внешние API, лицензии) |
 | [docs/11_submission_checklist.md](docs/11_submission_checklist.md) | Чек-лист перед сдачей и защитой |
-| [docs/images/Architecture.png](docs/images/Architecture.png) / [docs/images/UserFlow.png](docs/images/UserFlow.png) | Диаграммы архитектуры и пользовательских сценариев |
+| [C4 L1](docs/images/C4_L1_Context.png) / [Architecture (C4 L2)](docs/images/Architecture.png) / [ER](docs/images/ERDiagram.png) / [User Flow](docs/images/UserFlow.png) | Диаграммы архитектуры (C4 L1–L2), модели данных (ER) и пользовательских сценариев (исходники `.drawio` в `docs/images/src/`) |
 
 ---
 
 ## Команда
 
 **«Охранники санбоя»** (5 участников; ФИО и контакты переданы организаторам в закрытой заявке):
-* **Участник 1 (Капитан)** — продуктовая аналитика, документация, координация, участие в разработке на Go и фронтенде, презентация и защита.
+* **Участник 1 (Капитан)** — продуктовая аналитика, документация, координация, участие в разработке на Go и фронтенде, UI/UX-дизайн, тестирование, презентация и защита.
 * **Участник 2** — парсер `.docx` и движок ГОСТ 7.32 на Go, UI/UX-дизайн, фронтенд, оформление презентации.
 * **Участник 3** — бэкенд на Go (HTTP API, JWT/RBAC), PostgreSQL, статистика, участие во фронтенде.
-* **Участник 4** — бэкенд на Go (модуль ГОСТ, Redis-очередь, воркеры, gRPC-клиент), контракты `.proto`/OpenAPI, инфраструктура (Docker, Angie).
+* **Участник 4** — бэкенд на Go (модуль ГОСТ, Redis-очередь, воркеры, gRPC-клиент), контракты `.proto`/OpenAPI, инфраструктура (Docker, Angie), участие во фронтенде.
 * **Участник 5** — ML-модель (ONNX + стилометрия) и Python gRPC-сервис.

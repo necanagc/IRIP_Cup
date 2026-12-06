@@ -7,13 +7,8 @@
 ## 1. Контекст и границы системы
 
 ### C4 — Уровень 1
-```mermaid
-flowchart LR
-    Student["Студент<br/>(черновая проверка, загрузка и перезапись работы<br/>в единый демо-топик до дедлайна)"] --> System["«МИРЭА Нормоконтроль»<br/>(автономный веб-сервис: Web UI, Proxy, Go Core,<br/>Python ML, PostgreSQL, Redis 8, Local File Store)"]
-    Teacher["Преподаватель<br/>(список студентов демо-топика, просмотр отчётов,<br/>скачивание .docx, комментарии)"] --> System
-    Admin["Администратор<br/>(дашборд со сводной статистикой:<br/>общая и в разрезе групп студента)"] --> System
-    System -. "Планируется на пилоте:<br/>точка входа, SSO, управление группами,<br/>синхронизация топиков" .-> SDO["СДО / ЛКС РТУ МИРЭА<br/>(внешняя система вуза)"]
-```
+
+![C4 — Уровень 1: Контекст системы](images/C4_L1_Context.png)
 
 * **Внутри контура системы:** веб-интерфейс (`React + TypeScript + Vite + Tailwind CSS`), обратный прокси (`Angie`), основной бэкенд (`Go Core Service`), сервис ИИ-анализа (`Python ML Service`), база данных `PostgreSQL`, очередь и кэш `Redis 8`, а также локальное файловое хранилище (`Local File Store`).
 * **Упрощения области сдачи в MVP:** в прототипе работает **единственная область загрузки работ** с общим дедлайном и базовым эталоном ГОСТ 7.32. Отдельного справочника и управления учебными группами нет — название группы хранится у студента только для расчёта статистики на дашборде администратора. Истории версий файлов нет: при правках новая загрузка перезаписывает предыдущую и обновляет время сдачи.
@@ -25,32 +20,8 @@ flowchart LR
 ## 2. Контейнеры и внутренняя архитектура бэкенда
 
 ### C4 — Уровень 2
-```mermaid
-flowchart LR
-    Front["Frontend (Web UI)<br/>React + TypeScript + Vite + Tailwind CSS<br/>Студент / Препод / Админ"] -- "HTTPS (REST /api/v1 + Polling)" --> Proxy["Angie Reverse Proxy<br/>HTTPS · TLS · Routing · лимит 25 МБ"]
-    Proxy -- "HTTP" --> GoHTTP["transport/http (Gin)<br/>Handlers · Middleware<br/>(JWT RS256 + Refresh Cookie / RBAC / CORS)"]
 
-    subgraph GoCore["Go Core Service — Clean Architecture (backend-go/internal)"]
-        App["app (Запуск и сборка)<br/>старт сервиса · загрузка эталона ГОСТ"] -. "init" .-> Service
-        App -. "load YAML" .-> Gost
-        GoHTTP --> Service["service (Бизнес-логика)<br/>авторизация · сдача работ · статистика<br/>проверка дедлайна · перезапись файла · 409 при конфликте"]
-        Service <-- "разобранный документ" --> Docx["docx (Парсер OOXML)<br/>разбор в памяти · защита от zip-bomb<br/>(лимит 50 МБ XML и 200 файлов)"]
-        Service <-- "отчёт ГОСТ" --> Gost["gost (Движок правил)<br/>загрузка YAML-эталона · проверка ГОСТ 7.32"]
-        Service <--> FileRepo["repository/file_repository<br/>Local File Store (готов к S3/MinIO)"]
-        Service <--> DBRepo["repository/db_repository<br/>PostgreSQL (pgxpool)"]
-        Service <--> RedisRepo["repository/redis_repository<br/>Redis 8 (очередь и временный кэш)"]
-        Worker["worker (AI Worker Pool)<br/>2–4 горутины<br/>пропуск устаревших задач · обновление статуса"] <-- "задачи и временный текст" --> RedisRepo
-        Worker <-- "актуальность сдачи / запись ИИ-отчёта" --> DBRepo
-        Worker -- "чтение .docx" --> FileRepo
-        Worker -- "извлечение текста" --> Docx
-        Worker <-- "фрагменты / оценка" --> GoGRPC["transport/grpc<br/>gRPC-клиент · синхронный вызов ML"]
-    end
-
-    FileRepo <-- ".docx" --> FS[("Local File Store (MVP)<br/>хранение по обезличенному ключу<br/>(volume uploads_data)")]
-    DBRepo <-- "SQL" --> PG[("PostgreSQL<br/>пользователи · сессии · топик · сдачи<br/>отчёты · комментарии · профили ГОСТ")]
-    RedisRepo <-- "Redis" --> Redis[("Redis 8<br/>очередь ИИ-задач<br/>временные результаты и фрагменты (TTL 15 мин)")]
-    GoGRPC <-- "gRPC (синхронно)" --> PySvc["Python ML Service (stateless)<br/>gRPC-сервер · ONNX Runtime (CPU)<br/>стилометрия · без доступа к Redis и БД"]
-```
+![C4 — Уровень 2: Архитектура системы](images/Architecture.png)
 
 ### Основные слои `backend-go`
 * **Запуск и конфигурация (`app`, `config`, `pkg/logger`):** считывает настройки из переменных окружения, поднимает HTTP-сервер и пул фоновых воркеров, настраивает структурированное логирование и загружает эталон ГОСТ.
@@ -82,81 +53,7 @@ flowchart LR
 
 ## 3. Логическая модель данных
 
-```mermaid
-erDiagram
-    User ||--o{ RefreshToken : "сессии"
-    GostProfile ||--o{ Topic : "эталон правил"
-    Topic ||--o{ Submission : "приём работ"
-    User ||--o{ Submission : "сдаёт"
-    User ||--o{ TeacherComment : "комментирует"
-    Submission ||--|| CheckReport : "отчёт проверки"
-    Submission ||--o{ TeacherComment : "комментарии"
-
-    User {
-        uuid id PK
-        string login UK
-        string password_hash "Argon2id"
-        enum role "student | teacher | admin"
-        string display_name
-        string group_name "nullable, только для студентов"
-        timestamp created_at
-    }
-    RefreshToken {
-        uuid id PK
-        uuid user_id FK
-        string token_hash UK "SHA-256"
-        timestamp expires_at
-        timestamp revoked_at "nullable"
-        timestamp created_at
-    }
-    GostProfile {
-        uuid id PK
-        string code UK
-        string name
-        string department
-        text yaml_rules
-        timestamp updated_at
-    }
-    Topic {
-        uuid id PK
-        string title
-        uuid gost_profile_id FK
-        timestamp deadline_at
-        timestamp created_at
-    }
-    Submission {
-        uuid id PK
-        uuid student_id FK "UNIQUE(student_id, topic_id)"
-        uuid topic_id FK "UNIQUE(student_id, topic_id)"
-        string file_name
-        enum file_format "docx"
-        string storage_ref "объектный ключ файла"
-        enum status "pending | checked | evaluated"
-        int upload_count "счётчик загрузок"
-        timestamp uploaded_at "время последней загрузки"
-        timestamp created_at
-        timestamp updated_at
-    }
-    CheckReport {
-        uuid id PK
-        uuid submission_id UK,FK
-        enum gost_status "passed | warnings | failed"
-        jsonb gost_errors_json
-        enum ml_status "queued | done | failed | unavailable"
-        float ai_probability_score "0.0..1.0, nullable"
-        jsonb flagged_chunks_json
-        timestamp created_at
-        timestamp updated_at
-    }
-    TeacherComment {
-        uuid id PK
-        uuid submission_id FK
-        uuid teacher_id FK
-        text comment_text
-        timestamp submission_uploaded_at
-        timestamp created_at
-    }
-```
+![Логическая модель данных (ER)](images/ERDiagram.png)
 
 ### Ключевые правила работы с данными
 * **Один топик и учебная группа:** в таблице топиков преднастроена одна запись с общим дедлайном. Учебная группа хранится строкой прямо у студента и используется только для сводной статистики администратора.
