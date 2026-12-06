@@ -12,6 +12,7 @@ gen-openapi:
 	oapi-codegen -config contracts/openapi/oapi-codegen.yaml contracts/openapi/openapi.yaml
 
 gen-certs:
+	mkdir -p certs
 	openssl genrsa -out certs/private.pem 2048
 	openssl rsa -in certs/private.pem -pubout -out certs/public.pem
 

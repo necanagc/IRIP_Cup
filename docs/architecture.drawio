@@ -7,8 +7,8 @@
         <mxCell id="1" parent="0" />
 
         <!-- Client & Edge -->
-        <mxCell id="client_fe" value="Frontend (Web UI)&#xa;Tailwind CSS&#xa;Студент · Препод · Админ" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#1e3a5f;strokeWidth=1.8;" vertex="1" parent="1">
-          <mxGeometry x="30" y="80" width="180" height="86" as="geometry" />
+        <mxCell id="client_fe" value="Frontend (Web UI)&#xa;React + TS + Vite + Tailwind&#xa;Студент · Препод · Админ (дашборд)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#1e3a5f;strokeWidth=1.8;" vertex="1" parent="1">
+          <mxGeometry x="30" y="80" width="195" height="86" as="geometry" />
         </mxCell>
 
         <mxCell id="proxy_angie" value="Angie Reverse Proxy&#xa;HTTPS · TLS · Routing&#xa;лимит тела 25 МБ (.docx)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;fontStyle=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontColor=#7c2d12;strokeWidth=1.8;" vertex="1" parent="1">
@@ -17,11 +17,11 @@
 
         <!-- Go Core Service Container -->
         <mxCell id="go_core" value="Go Core Service — Clean Architecture (backend-go/internal + pkg)" style="swimlane;startSize=36;horizontal=1;collapsible=0;rounded=1;arcSize=3;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=13;fontStyle=1;align=left;spacingLeft=16;fillColor=#dae8fc;strokeColor=#2563eb;fontColor=#1e3a8a;swimlaneFillColor=#f8fbff;pointerEvents=0;strokeWidth=1.8;" vertex="1" parent="1">
-          <mxGeometry x="580" y="30" width="1010" height="700" as="geometry" />
+          <mxGeometry x="580" y="30" width="1010" height="710" as="geometry" />
         </mxCell>
 
         <!-- Row 1 inside Go Core -->
-        <mxCell id="go_http" value="transport/http (Gin) + middleware&#xa;Handlers · Mappers · OpenAPI&#xa;JWT · RBAC · CORS · Logger · Recovery" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fillColor=#ffffff;strokeColor=#2563eb;fontColor=#0f172a;strokeWidth=1.6;" vertex="1" parent="go_core">
+        <mxCell id="go_http" value="transport/http (Gin) + middleware&#xa;Handlers · Mappers · OpenAPI (/api/v1)&#xa;JWT RS256 + Refresh · RBAC · CORS · Logger" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fillColor=#ffffff;strokeColor=#2563eb;fontColor=#0f172a;strokeWidth=1.6;" vertex="1" parent="go_core">
           <mxGeometry x="25" y="50" width="280" height="86" as="geometry" />
         </mxCell>
 
@@ -29,43 +29,43 @@
           <mxGeometry x="420" y="50" width="255" height="86" as="geometry" />
         </mxCell>
 
-        <mxCell id="go_shared" value="domain · config · security · pkg/logger&#xa;Core Models · Errors · env/YAML&#xa;hash / JWT · zap · gen (openapi/proto)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10.5;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#334155;strokeWidth=1.4;" vertex="1" parent="go_core">
+        <mxCell id="go_shared" value="domain · config · security · pkg/logger&#xa;Core Models · Errors · env&#xa;Argon2id / JWT+Refresh · zap · gen (openapi/proto)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#334155;strokeWidth=1.4;" vertex="1" parent="go_core">
           <mxGeometry x="735" y="50" width="250" height="86" as="geometry" />
         </mxCell>
 
         <!-- Row 2 inside Go Core -->
-        <mxCell id="go_service" value="service (Business Logic)&#xa;auth · submission · management&#xa;Инварианты: проверка deadline_at до отправки;&#xa;повторная отправка → статус «Не оценена»;&#xa;ON CONFLICT (code) DO UPDATE для ГОСТ" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;strokeWidth=2;" vertex="1" parent="go_core">
-          <mxGeometry x="25" y="185" width="280" height="136" as="geometry" />
+        <mxCell id="go_service" value="service (Business Logic)&#xa;auth (access + refresh) · submission · management&#xa;Единый демо-топик; блок после deadline_at;&#xa;повторная отправка → «Не оценена»;&#xa;409 при оценке старой версии; upsert ГОСТ" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;strokeWidth=2;" vertex="1" parent="go_core">
+          <mxGeometry x="25" y="185" width="280" height="142" as="geometry" />
         </mxCell>
 
-        <mxCell id="go_docx" value="docx (OOXML Parser)&#xa;archive/zip + encoding/xml · in-memory&#xa;LimitReader 50 МБ (распакованный XML,&#xa;защита от zip-bomb)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10.5;fillColor=#ffffff;strokeColor=#6c8ebf;fontColor=#0f172a;strokeWidth=1.5;" vertex="1" parent="go_core">
-          <mxGeometry x="420" y="185" width="255" height="96" as="geometry" />
+        <mxCell id="go_docx" value="docx (OOXML Parser &amp; Extractor)&#xa;archive/zip + encoding/xml · in-memory&#xa;LimitReader 50 МБ (DOCX_MAX_XML_MB)&#xa;+ лимит 200 файлов (DOCX_MAX_ZIP_FILES)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fillColor=#ffffff;strokeColor=#6c8ebf;fontColor=#0f172a;strokeWidth=1.5;" vertex="1" parent="go_core">
+          <mxGeometry x="420" y="185" width="255" height="100" as="geometry" />
         </mxCell>
 
         <mxCell id="go_gost" value="gost (Rule Engine &amp; Loader)&#xa;goccy/go-yaml · loader.go (GOST_PROFILES_DIR)&#xa;алгоритмический нормоконтроль ГОСТ 7.32" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10.5;fillColor=#ffffff;strokeColor=#6c8ebf;fontColor=#0f172a;strokeWidth=1.5;" vertex="1" parent="go_core">
-          <mxGeometry x="735" y="185" width="250" height="96" as="geometry" />
+          <mxGeometry x="735" y="185" width="250" height="100" as="geometry" />
         </mxCell>
 
         <!-- Row 3 inside Go Core -->
-        <mxCell id="go_worker" value="worker (AI Worker Pool)&#xa;2–4 горутины (backpressure)&#xa;пропуск устаревших version_id&#xa;WHERE status = 'pending' (защита evaluated)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#78350f;strokeWidth=1.6;" vertex="1" parent="go_core">
-          <mxGeometry x="385" y="385" width="275" height="96" as="geometry" />
+        <mxCell id="go_worker" value="worker (AI Worker Pool)&#xa;ML_WORKER_CONCURRENCY (2–4) · пропуск старых version_id&#xa;сдача: read .docx + extract · черновик: Redis chunks&#xa;WHERE status='pending' (done / failed / unavailable)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=9.5;fontStyle=1;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#78350f;strokeWidth=1.6;" vertex="1" parent="go_core">
+          <mxGeometry x="360" y="388" width="320" height="104" as="geometry" />
         </mxCell>
 
         <mxCell id="go_repo_redis" value="repository/redis_repository&#xa;storage/redis · ai_queue&#xa;ephemeral:check:{id} (owner_user_id)&#xa;ephemeral:chunks:{id} (TTL 15м)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10.5;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#78350f;strokeWidth=1.5;" vertex="1" parent="go_core">
-          <mxGeometry x="755" y="385" width="230" height="96" as="geometry" />
+          <mxGeometry x="755" y="388" width="230" height="104" as="geometry" />
         </mxCell>
 
         <!-- Row 4 inside Go Core (Repositories & gRPC Client) -->
-        <mxCell id="go_repo_fs" value="repository/file_repository&#xa;FileStorage&#xa;(Local UPLOADS_DIR → S3/MinIO-ready)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#14532d;strokeWidth=1.5;" vertex="1" parent="go_core">
-          <mxGeometry x="25" y="565" width="280" height="100" as="geometry" />
+        <mxCell id="go_repo_fs" value="repository/file_repository&#xa;FileStorage&#xa;(STORAGE_LOCAL_DIR → S3/MinIO-ready)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10.5;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#14532d;strokeWidth=1.5;" vertex="1" parent="go_core">
+          <mxGeometry x="25" y="575" width="280" height="104" as="geometry" />
         </mxCell>
 
-        <mxCell id="go_repo_pg" value="repository/db_repository&#xa;storage/pool (pgxpool) · SQL&#xa;users · study_groups · group_members · submissions&#xa;submission_versions · check_reports · teacher_comments · gost_profiles" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#14532d;strokeWidth=1.5;" vertex="1" parent="go_core">
-          <mxGeometry x="350" y="565" width="335" height="100" as="geometry" />
+        <mxCell id="go_repo_pg" value="repository/db_repository&#xa;storage/pool (pgxpool) · SQL&#xa;users · refresh_tokens · topics · submissions&#xa;submission_versions · check_reports · teacher_comments · gost_profiles" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=9.5;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#14532d;strokeWidth=1.5;" vertex="1" parent="go_core">
+          <mxGeometry x="345" y="575" width="350" height="104" as="geometry" />
         </mxCell>
 
         <mxCell id="go_grpc" value="transport/grpc&#xa;gRPC-клиент (protoc .proto)&#xa;синхронный вызов ML" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontColor=#7c2d12;strokeWidth=1.5;" vertex="1" parent="go_core">
-          <mxGeometry x="755" y="565" width="230" height="100" as="geometry" />
+          <mxGeometry x="755" y="575" width="230" height="104" as="geometry" />
         </mxCell>
 
         <!-- Internal Go Core Edges -->
@@ -91,16 +91,16 @@
           </mxGeometry>
         </mxCell>
 
-        <mxCell id="e_svc_docx" value="[]byte ⇄ Doc" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fontColor=#1e3a5f;labelBackgroundColor=#f8fbff;labelBorderColor=none;startArrow=block;startFill=1;startSize=6;endArrow=block;endFill=1;endSize=7;strokeColor=#2563eb;strokeWidth=1.5;exitX=1;exitY=0.35;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="go_core" source="go_service" target="go_docx">
+        <mxCell id="e_svc_docx" value="[]byte ⇄ Doc" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#1e3a5f;labelBackgroundColor=#f8fbff;labelBorderColor=none;startArrow=block;startFill=1;startSize=6;endArrow=block;endFill=1;endSize=7;strokeColor=#2563eb;strokeWidth=1.5;exitX=1;exitY=0.35;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="go_core" source="go_service" target="go_docx">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
         <mxCell id="e_svc_gost" value="ParsedDocument ⇄ CheckReport" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fontColor=#1e3a5f;labelBackgroundColor=#f8fbff;labelBorderColor=none;startArrow=block;startFill=1;startSize=6;endArrow=block;endFill=1;endSize=7;strokeColor=#2563eb;strokeWidth=1.5;exitX=1;exitY=0.66;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="go_core" source="go_service" target="go_gost">
           <mxGeometry x="0.05" relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="355" y="275" />
-              <mxPoint x="355" y="310" />
-              <mxPoint x="860" y="310" />
+              <mxPoint x="355" y="279" />
+              <mxPoint x="355" y="314" />
+              <mxPoint x="860" y="314" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -108,22 +108,34 @@
         <mxCell id="e_svc_redis" value="enqueue AI / read TTL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fontColor=#78350f;labelBackgroundColor=#f8fbff;labelBorderColor=none;startArrow=block;startFill=1;startSize=7;endArrow=block;endFill=1;endSize=7;strokeColor=#d6b656;strokeWidth=1.6;exitX=1;exitY=0.86;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="go_core" source="go_service" target="go_repo_redis">
           <mxGeometry x="0.05" relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="335" y="302" />
-              <mxPoint x="335" y="348" />
-              <mxPoint x="870" y="348" />
+              <mxPoint x="335" y="307" />
+              <mxPoint x="335" y="352" />
+              <mxPoint x="870" y="352" />
             </Array>
           </mxGeometry>
         </mxCell>
 
-        <mxCell id="e_svc_fs" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;startArrow=block;startFill=1;startSize=7;endArrow=block;endFill=1;endSize=8;strokeColor=#82b366;strokeWidth=1.6;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="go_core" source="go_service" target="go_repo_fs">
+        <mxCell id="e_svc_fs" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;startArrow=block;startFill=1;startSize=7;endArrow=block;endFill=1;endSize=8;strokeColor=#82b366;strokeWidth=1.6;exitX=0.35;exitY=1;exitDx=0;exitDy=0;entryX=0.35;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="go_core" source="go_service" target="go_repo_fs">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <mxCell id="e_svc_pg" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;startArrow=block;startFill=1;startSize=7;endArrow=block;endFill=1;endSize=8;strokeColor=#82b366;strokeWidth=1.6;exitX=0.88;exitY=1;exitDx=0;exitDy=0;entryX=0.2;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="go_core" source="go_service" target="go_repo_pg">
+        <mxCell id="e_svc_pg" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;startArrow=block;startFill=1;startSize=7;endArrow=block;endFill=1;endSize=8;strokeColor=#82b366;strokeWidth=1.6;exitX=0.85;exitY=1;exitDx=0;exitDy=0;entryX=0.18;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="go_core" source="go_service" target="go_repo_pg">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="271" y="520" />
-              <mxPoint x="417" y="520" />
+              <mxPoint x="263" y="530" />
+              <mxPoint x="408" y="530" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e_worker_docx" value="extract chunks" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#1e3a5f;labelBackgroundColor=#f8fbff;labelBorderColor=none;dashed=1;dashPattern=5 3;endArrow=block;endFill=1;endSize=7;strokeColor=#6c8ebf;strokeWidth=1.4;exitX=0.58;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="go_core" source="go_worker" target="go_docx">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_worker_fs" value="read .docx" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#14532d;labelBackgroundColor=#f8fbff;labelBorderColor=none;endArrow=block;endFill=1;endSize=7;strokeColor=#82b366;strokeWidth=1.5;exitX=0;exitY=0.72;exitDx=0;exitDy=0;entryX=0.78;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="go_core" source="go_worker" target="go_repo_fs">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="243" y="463" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -132,26 +144,26 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <mxCell id="e_worker_pg" value="check ver /&#xa;save AI" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#14532d;labelBackgroundColor=#f8fbff;labelBorderColor=none;startArrow=block;startFill=1;startSize=7;endArrow=block;endFill=1;endSize=7;strokeColor=#82b366;strokeWidth=1.6;exitX=0.48;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="go_core" source="go_worker" target="go_repo_pg">
+        <mxCell id="e_worker_pg" value="check ver /&#xa;storage_ref / save AI" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=9.5;fontStyle=1;fontColor=#14532d;labelBackgroundColor=#f8fbff;labelBorderColor=none;startArrow=block;startFill=1;startSize=7;endArrow=block;endFill=1;endSize=7;strokeColor=#82b366;strokeWidth=1.6;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="go_core" source="go_worker" target="go_repo_pg">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <mxCell id="e_worker_grpc" value="chunks → / ← scores" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fontColor=#7c2d12;labelBackgroundColor=#f8fbff;labelBorderColor=none;startArrow=block;startFill=1;startSize=7;endArrow=block;endFill=1;endSize=7;strokeColor=#d79b00;strokeWidth=1.7;exitX=0.84;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="go_core" source="go_worker" target="go_grpc">
+        <mxCell id="e_worker_grpc" value="chunks → / ← scores" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fontColor=#7c2d12;labelBackgroundColor=#f8fbff;labelBorderColor=none;startArrow=block;startFill=1;startSize=7;endArrow=block;endFill=1;endSize=7;strokeColor=#d79b00;strokeWidth=1.7;exitX=0.88;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="go_core" source="go_worker" target="go_grpc">
           <mxGeometry x="0.05" relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="616" y="520" />
-              <mxPoint x="870" y="520" />
+              <mxPoint x="642" y="530" />
+              <mxPoint x="870" y="530" />
             </Array>
           </mxGeometry>
         </mxCell>
 
         <!-- Right Side: Redis + Python ML Service -->
-        <mxCell id="infra_redis" value="Redis 7.2&#xa;ai_queue (очередь AI)&#xa;ephemeral:check:{id} (TTL 15м)&#xa;ephemeral:chunks:{id} (DEL после ML)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=14;fontFamily=Helvetica;fontSize=11;fontStyle=1;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#78350f;strokeWidth=1.8;" vertex="1" parent="1">
-          <mxGeometry x="1750" y="405" width="290" height="116" as="geometry" />
+        <mxCell id="infra_redis" value="Redis 8 (RSALv2)&#xa;ai_queue (очередь AI)&#xa;ephemeral:check:{id} (TTL 15м, 404 после TTL)&#xa;ephemeral:chunks:{id} (DEL после ML)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=14;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#78350f;strokeWidth=1.8;" vertex="1" parent="1">
+          <mxGeometry x="1750" y="405" width="290" height="122" as="geometry" />
         </mxCell>
 
         <mxCell id="py_ml" value="Python ML Service (stateless AI)" style="swimlane;startSize=34;horizontal=1;collapsible=0;rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12.5;fontStyle=1;align=left;spacingLeft=14;fillColor=#ffe6cc;strokeColor=#d79b00;fontColor=#7c2d12;swimlaneFillColor=#fffbf5;pointerEvents=0;strokeWidth=1.8;" vertex="1" parent="1">
-          <mxGeometry x="1750" y="555" width="290" height="240" as="geometry" />
+          <mxGeometry x="1750" y="560" width="290" height="240" as="geometry" />
         </mxCell>
 
         <mxCell id="py_grpc" value="grpcio Server&#xa;CheckText(chunks) → AIResponse&#xa;(без доступа к Redis и БД)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fillColor=#ffffff;strokeColor=#d79b00;fontColor=#0f172a;strokeWidth=1.5;" vertex="1" parent="py_ml">
@@ -175,16 +187,16 @@
         </mxCell>
 
         <!-- Bottom Storage Layer -->
-        <mxCell id="infra_fs" value="Local File Store (MVP)&#xa;UPLOADS_DIR/{uuid}.docx&#xa;(в БД только ключ {uuid}.docx · S3/MinIO-ready)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#14532d;strokeWidth=1.8;" vertex="1" parent="1">
-          <mxGeometry x="605" y="810" width="280" height="96" as="geometry" />
+        <mxCell id="infra_fs" value="Local File Store (MVP)&#xa;STORAGE_LOCAL_DIR/{uuid}.docx (volume uploads_data)&#xa;(в БД только ключ {uuid}.docx · S3/MinIO-ready)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#14532d;strokeWidth=1.8;" vertex="1" parent="1">
+          <mxGeometry x="605" y="815" width="285" height="96" as="geometry" />
         </mxCell>
 
-        <mxCell id="infra_pg" value="PostgreSQL&#xa;users · study_groups · group_members&#xa;submissions · submission_versions&#xa;check_reports · teacher_comments · gost_profiles" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=14;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#14532d;strokeWidth=1.8;" vertex="1" parent="1">
-          <mxGeometry x="930" y="795" width="335" height="124" as="geometry" />
+        <mxCell id="infra_pg" value="PostgreSQL&#xa;users · refresh_tokens · topics · submissions&#xa;submission_versions · check_reports&#xa;teacher_comments · gost_profiles" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=14;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#14532d;strokeWidth=1.8;" vertex="1" parent="1">
+          <mxGeometry x="925" y="800" width="350" height="126" as="geometry" />
         </mxCell>
 
         <!-- Cross-Service Edges -->
-        <mxCell id="e_fe_proxy" value="HTTPS&#xa;REST + Polling" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fontColor=#334155;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=block;endFill=1;endSize=8;strokeColor=#475569;strokeWidth=1.7;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="client_fe" target="proxy_angie">
+        <mxCell id="e_fe_proxy" value="HTTPS&#xa;REST /api/v1 + Polling" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#334155;labelBackgroundColor=#ffffff;labelBorderColor=none;endArrow=block;endFill=1;endSize=8;strokeColor=#475569;strokeWidth=1.7;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="client_fe" target="proxy_angie">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
