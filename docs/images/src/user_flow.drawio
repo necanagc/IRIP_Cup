@@ -24,27 +24,27 @@
         </mxCell>
 
         <mxCell id="st_chk_gost" value="Проверка на ГОСТ 7.32&#xa;(без сохранения для препода)" style="rounded=1;dashed=1;dashPattern=6 4;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11.5;fillColor=#eff6ff;strokeColor=#6c8ebf;fontColor=#1e3a5f;strokeWidth=1.5;" vertex="1" parent="lane_student">
-          <mxGeometry x="680" y="52" width="235" height="60" as="geometry" />
+          <mxGeometry x="660" y="48" width="275" height="60" as="geometry" />
         </mxCell>
 
         <mxCell id="st_rep_gost" value="Просмотр отчёта&#xa;по ГОСТ" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;fillColor=#ffffff;strokeColor=#6c8ebf;fontColor=#0f172a;strokeWidth=1.5;" vertex="1" parent="lane_student">
-          <mxGeometry x="975" y="52" width="205" height="60" as="geometry" />
+          <mxGeometry x="995" y="48" width="205" height="60" as="geometry" />
         </mxCell>
 
-        <mxCell id="st_chk_ai" value="Проверка только на ИИ&#xa;(Redis 8 → Python ML, без сохранения)" style="rounded=1;dashed=1;dashPattern=6 4;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11.5;fillColor=#eff6ff;strokeColor=#6c8ebf;fontColor=#1e3a5f;strokeWidth=1.5;" vertex="1" parent="lane_student">
-          <mxGeometry x="680" y="138" width="235" height="60" as="geometry" />
+        <mxCell id="st_chk_ai" value="Проверка только на ИИ&#xa;(очередь AI (Go Worker → Python ML),&#xa;без сохранения для препода)" style="rounded=1;dashed=1;dashPattern=6 4;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10.5;fillColor=#eff6ff;strokeColor=#6c8ebf;fontColor=#1e3a5f;strokeWidth=1.5;" vertex="1" parent="lane_student">
+          <mxGeometry x="660" y="132" width="275" height="64" as="geometry" />
         </mxCell>
 
         <mxCell id="st_rep_ai" value="Просмотр отчёта&#xa;ИИ-индикатора" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;fillColor=#ffffff;strokeColor=#6c8ebf;fontColor=#0f172a;strokeWidth=1.5;" vertex="1" parent="lane_student">
-          <mxGeometry x="975" y="138" width="205" height="60" as="geometry" />
+          <mxGeometry x="995" y="134" width="205" height="60" as="geometry" />
         </mxCell>
 
         <mxCell id="st_chk_both" value="Проверка ГОСТ + ИИ&#xa;(без сохранения для препода)" style="rounded=1;dashed=1;dashPattern=6 4;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11.5;fillColor=#eff6ff;strokeColor=#6c8ebf;fontColor=#1e3a5f;strokeWidth=1.5;" vertex="1" parent="lane_student">
-          <mxGeometry x="680" y="224" width="235" height="60" as="geometry" />
+          <mxGeometry x="660" y="220" width="275" height="60" as="geometry" />
         </mxCell>
 
         <mxCell id="st_rep_both" value="Просмотр отчёта&#xa;ГОСТ + ИИ-индикатор" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;fillColor=#ffffff;strokeColor=#6c8ebf;fontColor=#0f172a;strokeWidth=1.5;" vertex="1" parent="lane_student">
-          <mxGeometry x="975" y="224" width="205" height="60" as="geometry" />
+          <mxGeometry x="995" y="220" width="205" height="60" as="geometry" />
         </mxCell>
 
         <mxCell id="st_deadline" value="Срок сдачи&#xa;демо-топика&#xa;не истёк?" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#78350f;strokeWidth=1.5;" vertex="1" parent="lane_student">
@@ -55,8 +55,8 @@
           <mxGeometry x="655" y="472" width="260" height="66" as="geometry" />
         </mxCell>
 
-        <mxCell id="st_chk_submit" value="Проверка ГОСТ + ИИ&#xa;(сохранение файла и БД;&#xa;при правке — новая версия)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11.5;fontStyle=1;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;strokeWidth=2;" vertex="1" parent="lane_student">
-          <mxGeometry x="960" y="338" width="235" height="66" as="geometry" />
+        <mxCell id="st_chk_submit" value="Проверка ГОСТ + ИИ&#xa;(сохранение файла и БД; при правке —&#xa;перезапись файла и даты загрузки)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;strokeWidth=2;" vertex="1" parent="lane_student">
+          <mxGeometry x="955" y="338" width="260" height="66" as="geometry" />
         </mxCell>
 
         <mxCell id="st_submitted" value="Отправлено преподу&#xa;(статус: «Не оценена»)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;fontStyle=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#14532d;strokeWidth=1.5;" vertex="1" parent="lane_student">
@@ -79,7 +79,7 @@
         <mxCell id="st_e3" value="Только ГОСТ" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#1e3a5f;labelBackgroundColor=#f8fbff;labelBorderColor=none;endArrow=block;endFill=1;endSize=8;strokeColor=#6c8ebf;strokeWidth=1.5;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="lane_student" source="st_decision" target="st_chk_gost">
           <mxGeometry x="0.15" relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="460" y="82" />
+              <mxPoint x="460" y="78" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -87,8 +87,8 @@
         <mxCell id="st_e3b" value="Только ИИ" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#1e3a5f;labelBackgroundColor=#f8fbff;labelBorderColor=none;endArrow=block;endFill=1;endSize=8;strokeColor=#6c8ebf;strokeWidth=1.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="lane_student" source="st_decision" target="st_chk_ai">
           <mxGeometry x="0.25" relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="565" y="230" />
-              <mxPoint x="565" y="168" />
+              <mxPoint x="560" y="230" />
+              <mxPoint x="560" y="164" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -96,8 +96,8 @@
         <mxCell id="st_e4" value="ГОСТ + ИИ" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#1e3a5f;labelBackgroundColor=#f8fbff;labelBorderColor=none;endArrow=block;endFill=1;endSize=8;strokeColor=#6c8ebf;strokeWidth=1.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="lane_student" source="st_decision" target="st_chk_both">
           <mxGeometry x="0.25" relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="565" y="230" />
-              <mxPoint x="565" y="254" />
+              <mxPoint x="560" y="230" />
+              <mxPoint x="560" y="250" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -138,12 +138,12 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <mxCell id="st_e10" value="проверка дедлайна (при успехе → сброс в «Не оценена»)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#b45309;labelBackgroundColor=#f8fbff;labelBorderColor=none;endArrow=block;endFill=1;endSize=8;strokeColor=#d79b00;strokeWidth=1.7;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.72;entryY=0.82;entryDx=0;entryDy=0;" edge="1" parent="lane_student" source="st_edit" target="st_deadline">
-          <mxGeometry x="-0.05" relative="1" as="geometry">
+        <mxCell id="st_e10" value="проверка дедлайна&#xa;(при успехе → «Не оценена»)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#b45309;labelBackgroundColor=#f8fbff;labelBorderColor=none;endArrow=block;endFill=1;endSize=8;strokeColor=#d79b00;strokeWidth=1.7;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.72;entryY=0.82;entryDx=0;entryDy=0;" edge="1" parent="lane_student" source="st_edit" target="st_deadline">
+          <mxGeometry x="-0.42" relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="935" y="505" />
-              <mxPoint x="935" y="438" />
-              <mxPoint x="818" y="438" />
+              <mxPoint x="955" y="505" />
+              <mxPoint x="955" y="442" />
+              <mxPoint x="818" y="442" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -173,11 +173,11 @@
           <mxGeometry x="1085" y="52" width="240" height="60" as="geometry" />
         </mxCell>
 
-        <mxCell id="t_comment" value="Оставляет комментарий к актуальной версии&#xa;(можно до завершения ML и после дедлайна; 409 при старой)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fillColor=#ffffff;strokeColor=#059669;fontColor=#0f172a;strokeWidth=1.5;" vertex="1" parent="lane_teacher">
-          <mxGeometry x="1085" y="143" width="380" height="64" as="geometry" />
+        <mxCell id="t_comment" value="Оставляет комментарий к актуальной работе&#xa;(можно до завершения ML и после дедлайна; 409 при перезаписи)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fillColor=#ffffff;strokeColor=#059669;fontColor=#0f172a;strokeWidth=1.5;" vertex="1" parent="lane_teacher">
+          <mxGeometry x="1085" y="143" width="405" height="64" as="geometry" />
         </mxCell>
 
-        <mxCell id="t_graded" value="Статус «Оценена» (автоматически)&#xa;(при новой версии до дедлайна → снова «Не оценена»)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11.5;fontStyle=1;fillColor=#d5e8d4;strokeColor=#059669;fontColor=#14532d;strokeWidth=2;" vertex="1" parent="lane_teacher">
+        <mxCell id="t_graded" value="Статус «Оценена» (автоматически)&#xa;(при перезаписи работы до дедлайна → снова «Не оценена»)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11.5;fontStyle=1;fillColor=#d5e8d4;strokeColor=#059669;fontColor=#14532d;strokeWidth=2;" vertex="1" parent="lane_teacher">
           <mxGeometry x="1085" y="240" width="425" height="66" as="geometry" />
         </mxCell>
 
@@ -210,8 +210,8 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <!-- Swimlane 3: Administrator (Dashboard statistics only in MVP) -->
-        <mxCell id="lane_admin" value="03. Администратор — дашборд общей сводной статистики (без учебных групп в MVP)" style="swimlane;startSize=36;horizontal=1;collapsible=0;rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=13;fontStyle=1;align=left;spacingLeft=16;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#3b0764;swimlaneFillColor=#faf7fc;pointerEvents=0;" vertex="1" parent="1">
+        <!-- Swimlane 3: Administrator (Dashboard statistics: overall + by student group) -->
+        <mxCell id="lane_admin" value="03. Администратор — дашборд сводной статистики (общая и в разрезе групп студента, без управления группами)" style="swimlane;startSize=36;horizontal=1;collapsible=0;rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=13;fontStyle=1;align=left;spacingLeft=16;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#3b0764;swimlaneFillColor=#faf7fc;pointerEvents=0;" vertex="1" parent="1">
           <mxGeometry x="40" y="1015" width="1560" height="250" as="geometry" />
         </mxCell>
 
@@ -223,8 +223,8 @@
           <mxGeometry x="250" y="102" width="250" height="72" as="geometry" />
         </mxCell>
 
-        <mxCell id="a_analytics" value="Общая сводная статистика (строго по актуальным версиям сданных работ):&#xa;• % сдавших (число сдавших / всего студентов)&#xa;• % соответствия ГОСТ (gost_status = passed)&#xa;• средний % ИИ («Нет данных» при пустой выборке)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11.5;fontStyle=1;align=left;spacingLeft=16;fillColor=#f3e8ff;strokeColor=#7c3aed;fontColor=#3b0764;strokeWidth=1.8;" vertex="1" parent="lane_admin">
-          <mxGeometry x="585" y="88" width="640" height="100" as="geometry" />
+        <mxCell id="a_analytics" value="Сводная статистика (общая и в разрезе групп студента User.group_name):&#xa;• % сдавших (число сдавших / всего студентов)&#xa;• % соответствия ГОСТ (gost_status = passed)&#xa;• средний % ИИ («Нет данных» при пустой выборке)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11.5;fontStyle=1;align=left;spacingLeft=16;fillColor=#f3e8ff;strokeColor=#7c3aed;fontColor=#3b0764;strokeWidth=1.8;" vertex="1" parent="lane_admin">
+          <mxGeometry x="585" y="88" width="660" height="100" as="geometry" />
         </mxCell>
 
         <!-- Admin Edges -->
