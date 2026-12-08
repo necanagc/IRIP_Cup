@@ -1,1 +1,1110 @@
 openapi: 3.0.3
+info:
+  title: GostControl API
+  version: 1.0.0
+servers:
+  - url: /
+
+security:
+  - BearerAuth: []
+
+paths:
+  # Системные маршруты
+  /api/v1/health:
+    get:
+      tags: [System]
+      operationId: getHealth
+      summary: Проверка доступности сервиса и БД
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  # Авторизация и сессии
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Вход по логину и паролю (выдает access JWT и refresh cookie)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: OK
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refreshToken
+      summary: Обновление access JWT по refresh cookie
+      security:
+        - RefreshCookieAuth: []
+      parameters:
+        - name: refresh_token
+          in: cookie
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Выход и отзыв refresh-токена
+      security:
+        - RefreshCookieAuth: []
+        - {}
+      parameters:
+        - name: refresh_token
+          in: cookie
+          required: false
+          schema:
+            type: string
+      responses:
+        '204':
+          description: No Content
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      operationId: getCurrentUser
+      summary: Данные текущего пользователя
+      x-roles: [student, teacher, admin]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  # Учебный топик
+  /api/v1/topic:
+    get:
+      tags: [Topics]
+      operationId: getCurrentTopic
+      summary: Получение текущего топика, дедлайна и профиля ГОСТ
+      x-roles: [student, teacher, admin]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Topic'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  # Черновая самопроверка студента (временное хранение в Redis, без записи в БД)
+  /api/v1/checks/draft:
+    post:
+      tags: [DraftChecks]
+      operationId: createDraftCheck
+      summary: Запуск черновой проверки .docx (ГОСТ, ИИ или оба модуля)
+      x-roles: [student]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateDraftCheckMultipart'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftCheckResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/checks/draft/{checkId}:
+    get:
+      tags: [DraftChecks]
+      operationId: getDraftCheck
+      summary: Получение статуса и результата черновой проверки
+      x-roles: [student]
+      parameters:
+        - $ref: '#/components/parameters/DraftCheckIdParam'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftCheckResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  # Официальная сдача и оценивание работ
+  /api/v1/submissions:
+    get:
+      tags: [Submissions]
+      operationId: listStudentSubmissions
+      summary: Список всех студентов и статусов сдачи для преподавателя
+      x-roles: [teacher]
+      parameters:
+        - name: group_name
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 64
+        - name: display_status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/DisplaySubmissionStatus'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentSubmissionListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+    post:
+      tags: [Submissions]
+      operationId: upsertSubmission
+      summary: Отправка или перезапись работы студента до дедлайна
+      x-roles: [student]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UpsertSubmissionMultipart'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/submissions/me:
+    get:
+      tags: [Submissions]
+      operationId: getMySubmission
+      summary: Получение своей сданной работы студентом
+      x-roles: [student]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/submissions/{submissionId}:
+    get:
+      tags: [Submissions]
+      operationId: getSubmissionById
+      summary: Карточка работы с отчетами ГОСТ, ИИ и комментариями
+      x-roles: [student, teacher]
+      parameters:
+        - $ref: '#/components/parameters/SubmissionIdParam'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/submissions/{submissionId}/file:
+    get:
+      tags: [Submissions]
+      operationId: downloadSubmissionFile
+      summary: Скачивание .docx файла работы
+      x-roles: [student, teacher]
+      parameters:
+        - $ref: '#/components/parameters/SubmissionIdParam'
+      responses:
+        '200':
+          description: OK
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+            Content-Length:
+              schema:
+                type: integer
+                format: int64
+          content:
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/submissions/{submissionId}/comments:
+    post:
+      tags: [Submissions]
+      operationId: addSubmissionComment
+      summary: Комментарий преподавателя (переводит работу в статус оцененной)
+      x-roles: [teacher]
+      parameters:
+        - $ref: '#/components/parameters/SubmissionIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCommentRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherComment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  # Аналитика администратора
+  /api/v1/admin/stats:
+    get:
+      tags: [Admin]
+      operationId: getAdminDashboardStats
+      summary: Сводная статистика сдачи работ в целом и по группам
+      x-roles: [admin]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminDashboardStats'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    RefreshCookieAuth:
+      type: apiKey
+      in: cookie
+      name: refresh_token
+
+  parameters:
+    DraftCheckIdParam:
+      name: checkId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    SubmissionIdParam:
+      name: submissionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: Bad Request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Not Found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    PayloadTooLarge:
+      description: Payload Too Large
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: Internal Server Error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ServiceUnavailable:
+      description: Service Unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    HealthResponse:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum: [ok]
+
+    ErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+
+    UserRole:
+      type: string
+      enum: [student, teacher, admin]
+
+    User:
+      type: object
+      required:
+        - id
+        - login
+        - role
+        - display_name
+        - group_name
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        login:
+          type: string
+        role:
+          $ref: '#/components/schemas/UserRole'
+        display_name:
+          type: string
+        group_name:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+    StudentSummary:
+      type: object
+      required:
+        - id
+        - display_name
+        - group_name
+      properties:
+        id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+        group_name:
+          type: string
+          nullable: true
+
+    LoginRequest:
+      type: object
+      required:
+        - login
+        - password
+      properties:
+        login:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: '.*\S.*'
+        password:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 256
+          pattern: '.*\S.*'
+
+    AuthTokenResponse:
+      type: object
+      required:
+        - access_token
+        - token_type
+        - expires_in
+        - user
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+          enum: [Bearer]
+        expires_in:
+          type: integer
+          format: int64
+          minimum: 1
+        user:
+          $ref: '#/components/schemas/User'
+
+    GostProfileSummary:
+      type: object
+      required:
+        - id
+        - code
+        - name
+        - department
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        department:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+
+    Topic:
+      type: object
+      required:
+        - id
+        - title
+        - deadline_at
+        - is_deadline_passed
+        - gost_profile
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        deadline_at:
+          type: string
+          format: date-time
+        is_deadline_passed:
+          type: boolean
+        gost_profile:
+          $ref: '#/components/schemas/GostProfileSummary'
+        created_at:
+          type: string
+          format: date-time
+
+    DraftCheckMode:
+      type: string
+      enum: [gost_only, ai_only, gost_and_ai]
+
+    CreateDraftCheckMultipart:
+      type: object
+      required:
+        - file
+        - mode
+      properties:
+        file:
+          type: string
+          format: binary
+        mode:
+          $ref: '#/components/schemas/DraftCheckMode'
+
+    UpsertSubmissionMultipart:
+      type: object
+      required:
+        - file
+      properties:
+        file:
+          type: string
+          format: binary
+
+    GostStatus:
+      type: string
+      enum: [passed, warnings, failed]
+
+    IssueSeverity:
+      type: string
+      enum: [error, warning]
+
+    GostIssue:
+      type: object
+      required:
+        - rule_code
+        - severity
+        - message
+        - chapter
+        - quote
+      properties:
+        rule_code:
+          type: string
+        severity:
+          $ref: '#/components/schemas/IssueSeverity'
+        message:
+          type: string
+        chapter:
+          type: string
+          nullable: true
+        quote:
+          type: string
+          nullable: true
+        expected:
+          type: string
+        actual:
+          type: string
+        paragraph_index:
+          type: integer
+          minimum: 0
+
+    GostReport:
+      type: object
+      required:
+        - status
+        - errors_count
+        - warnings_count
+        - issues
+      properties:
+        status:
+          $ref: '#/components/schemas/GostStatus'
+        errors_count:
+          type: integer
+          minimum: 0
+        warnings_count:
+          type: integer
+          minimum: 0
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/GostIssue'
+
+    MlStatus:
+      type: string
+      enum: [queued, done, failed, unavailable]
+
+    AiBand:
+      type: string
+      enum: [low, review, high]
+
+    AiConfidence:
+      type: string
+      enum: [low, normal]
+
+    FlaggedChunk:
+      type: object
+      required:
+        - start_char
+        - end_char
+        - quote
+        - ai_probability
+      properties:
+        start_char:
+          type: integer
+          minimum: 0
+        end_char:
+          type: integer
+          minimum: 0
+        quote:
+          type: string
+        ai_probability:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+
+    AiReport:
+      type: object
+      required:
+        - status
+        - ai_probability_score
+        - flagged_chunks
+      properties:
+        status:
+          $ref: '#/components/schemas/MlStatus'
+        ai_probability_score:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+          nullable: true
+        band:
+          $ref: '#/components/schemas/AiBand'
+        confidence:
+          $ref: '#/components/schemas/AiConfidence'
+        model_version:
+          type: string
+        flagged_chunks:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlaggedChunk'
+        message:
+          type: string
+
+    DraftCheckResponse:
+      type: object
+      required:
+        - id
+        - owner_user_id
+        - mode
+        - file_name
+        - created_at
+        - expires_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        owner_user_id:
+          type: string
+          format: uuid
+        mode:
+          $ref: '#/components/schemas/DraftCheckMode'
+        file_name:
+          type: string
+        gost_report:
+          $ref: '#/components/schemas/GostReport'
+        ai_report:
+          $ref: '#/components/schemas/AiReport'
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    FileFormat:
+      type: string
+      enum: [docx]
+
+    SubmissionStatus:
+      type: string
+      enum: [pending, checked, evaluated]
+
+    DisplaySubmissionStatus:
+      type: string
+      enum: [not_submitted, ungraded, evaluated]
+
+    TeacherComment:
+      type: object
+      required:
+        - id
+        - submission_id
+        - teacher_id
+        - teacher_display_name
+        - comment_text
+        - submission_uploaded_at
+        - is_for_current_version
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        submission_id:
+          type: string
+          format: uuid
+        teacher_id:
+          type: string
+          format: uuid
+        teacher_display_name:
+          type: string
+        comment_text:
+          type: string
+        submission_uploaded_at:
+          type: string
+          format: date-time
+        is_for_current_version:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    CreateCommentRequest:
+      type: object
+      required:
+        - comment_text
+        - submission_uploaded_at
+      properties:
+        comment_text:
+          type: string
+          minLength: 1
+          maxLength: 5000
+          pattern: '.*\S.*'
+        submission_uploaded_at:
+          type: string
+          format: date-time
+
+    SubmissionDetail:
+      type: object
+      required:
+        - id
+        - topic_id
+        - student
+        - file_name
+        - file_format
+        - status
+        - display_status
+        - upload_count
+        - uploaded_at
+        - created_at
+        - updated_at
+        - gost_report
+        - ai_report
+        - comments
+      properties:
+        id:
+          type: string
+          format: uuid
+        topic_id:
+          type: string
+          format: uuid
+        student:
+          $ref: '#/components/schemas/StudentSummary'
+        file_name:
+          type: string
+        file_format:
+          $ref: '#/components/schemas/FileFormat'
+        status:
+          $ref: '#/components/schemas/SubmissionStatus'
+        display_status:
+          $ref: '#/components/schemas/DisplaySubmissionStatus'
+        upload_count:
+          type: integer
+          minimum: 1
+        uploaded_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        gost_report:
+          $ref: '#/components/schemas/GostReport'
+        ai_report:
+          $ref: '#/components/schemas/AiReport'
+        comments:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeacherComment'
+
+    StudentSubmissionListItem:
+      type: object
+      required:
+        - student_id
+        - student_display_name
+        - student_group_name
+        - display_status
+        - submission_id
+        - file_name
+        - upload_count
+        - uploaded_at
+        - ai_probability_score
+      properties:
+        student_id:
+          type: string
+          format: uuid
+        student_display_name:
+          type: string
+        student_group_name:
+          type: string
+          nullable: true
+        display_status:
+          $ref: '#/components/schemas/DisplaySubmissionStatus'
+        submission_id:
+          type: string
+          format: uuid
+          nullable: true
+        submission_status:
+          $ref: '#/components/schemas/SubmissionStatus'
+        file_name:
+          type: string
+          nullable: true
+        upload_count:
+          type: integer
+          minimum: 0
+        uploaded_at:
+          type: string
+          format: date-time
+          nullable: true
+        gost_status:
+          $ref: '#/components/schemas/GostStatus'
+        ml_status:
+          $ref: '#/components/schemas/MlStatus'
+        ai_probability_score:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+          nullable: true
+
+    StudentSubmissionListResponse:
+      type: object
+      required:
+        - topic
+        - items
+      properties:
+        topic:
+          $ref: '#/components/schemas/Topic'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentSubmissionListItem'
+
+    MetricsSummary:
+      type: object
+      required:
+        - total_students
+        - submitted_count
+        - evaluated_count
+        - gost_passed_count
+        - ai_checked_count
+        - submitted_percent
+        - gost_passed_percent
+        - average_ai_percent
+      properties:
+        total_students:
+          type: integer
+          minimum: 0
+        submitted_count:
+          type: integer
+          minimum: 0
+        evaluated_count:
+          type: integer
+          minimum: 0
+        gost_passed_count:
+          type: integer
+          minimum: 0
+        ai_checked_count:
+          type: integer
+          minimum: 0
+        submitted_percent:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+          nullable: true
+        gost_passed_percent:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+          nullable: true
+        average_ai_percent:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+          nullable: true
+
+    GroupStats:
+      type: object
+      required:
+        - group_name
+        - metrics
+      properties:
+        group_name:
+          type: string
+        metrics:
+          $ref: '#/components/schemas/MetricsSummary'
+
+    AdminDashboardStats:
+      type: object
+      required:
+        - topic_id
+        - topic_title
+        - deadline_at
+        - overall
+        - groups
+      properties:
+        topic_id:
+          type: string
+          format: uuid
+        topic_title:
+          type: string
+        deadline_at:
+          type: string
+          format: date-time
+        overall:
+          $ref: '#/components/schemas/MetricsSummary'
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/GroupStats'

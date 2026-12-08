@@ -11,6 +11,11 @@ certs/
 data/uploads/*
 !data/uploads/.gitkeep
 
+backend-python/training/data/raw/*
+backend-python/training/data/processed/*
+!backend-python/training/data/raw/.gitkeep
+!backend-python/training/data/processed/.gitkeep
+
 *.log
 tmp/
 

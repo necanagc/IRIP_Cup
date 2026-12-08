@@ -1,4 +1,4 @@
-.PHONY: gen gen-proto gen-openapi gen-certs tidy seed
+.PHONY: gen gen-proto gen-proto-py gen-openapi gen-certs tidy seed
 
 gen: gen-proto gen-openapi gen-certs
 
@@ -6,6 +6,13 @@ gen-proto:
 	protoc --proto_path=contracts/proto \
 		--go_out=backend-go/internal/gen --go_opt=module=backend-go/internal/gen \
 		--go-grpc_out=backend-go/internal/gen --go-grpc_opt=module=backend-go/internal/gen \
+		contracts/proto/ml.proto
+
+gen-proto-py:
+	mkdir -p backend-python/app/gen
+	python3 -m grpc_tools.protoc -I contracts/proto \
+		--python_out=backend-python/app/gen \
+		--grpc_python_out=backend-python/app/gen \
 		contracts/proto/ml.proto
 
 gen-openapi:
