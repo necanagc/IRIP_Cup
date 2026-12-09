@@ -1,9 +1,3 @@
-"""Runtime configuration for the local ML service.
-
-This module intentionally has no third-party dependency yet.  It can be
-replaced with pydantic-settings when the gRPC runtime is wired in.
-"""
-
 from __future__ import annotations
 
 import os

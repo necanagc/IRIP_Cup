@@ -1,5 +1,3 @@
-"""Transport-independent request and response objects for ML analysis."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -12,6 +10,17 @@ class AnalysisStatus(StrEnum):
     INVALID_ARGUMENT = "INVALID_ARGUMENT"
     MODEL_UNAVAILABLE = "MODEL_UNAVAILABLE"
     INTERNAL = "INTERNAL"
+
+
+class AiBand(StrEnum):
+    LOW = "low"
+    REVIEW = "review"
+    HIGH = "high"
+
+
+class AiConfidence(StrEnum):
+    LOW = "low"
+    NORMAL = "normal"
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,9 +43,9 @@ class EvidenceSpan:
 class AnalyzeResponse:
     status: AnalysisStatus
     model_version: str
-    ai_probability: float = 0.0
-    band: str = "low"
-    confidence: str = "low"
+    ai_probability: float | None = None
+    band: AiBand | None = None
+    confidence: AiConfidence | None = None
     analyzed_chars: int = 0
     analyzed_fragments: int = 0
     inference_ms: int = 0
