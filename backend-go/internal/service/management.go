@@ -22,6 +22,10 @@ func NewManagementService(db domain.DBRepository, logger *zap.Logger) *Managemen
 }
 
 func (s *ManagementService) Health(ctx context.Context) error {
+	if err := s.db.Ping(ctx); err != nil {
+		s.logger.Error("postgres health check failed", zap.Error(err))
+		return domain.ErrServiceUnavailable
+	}
 	return nil
 }
 

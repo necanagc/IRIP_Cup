@@ -25,7 +25,7 @@ func NewDbRepository(db *pgxpool.Pool, logger *zap.Logger) *DbRepository {
 }
 
 func (r *DbRepository) Ping(ctx context.Context) error {
-	return nil
+	return r.db.Ping(ctx)
 }
 
 func (r *DbRepository) GetUserByLogin(ctx context.Context, login string) (domain.User, error) {

@@ -149,9 +149,10 @@ func Run(ctx context.Context) error {
 
 	handler := httpapi.NewHandler(authSvc, submissionSvc, managementSvc, logger)
 	router := httpapi.NewRouter(httpapi.RouterParams{
-		Handler:   handler,
-		Logger:    logger,
-		PublicKey: tokenMgr.PublicKey(),
+		Handler:        handler,
+		Logger:         logger,
+		PublicKey:      tokenMgr.PublicKey(),
+		AllowedOrigins: cfg.CORS.AllowedOrigins,
 	})
 
 	srv := &http.Server{
