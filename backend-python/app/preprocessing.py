@@ -1,5 +1,3 @@
-"""Deterministic text normalization and segmentation for inference."""
-
 from __future__ import annotations
 
 import re
@@ -29,13 +27,6 @@ def segment_text(
     max_fragments: int = 256,
     max_chars: int = 2_000,
 ) -> list[TextFragment]:
-    """Split paragraphs and long paragraphs while preserving offsets.
-
-    The production implementation will add the configured overlap and
-    repeated-header filtering.  Keeping offsets here is part of the API
-    contract used to render evidence in the UI.
-    """
-
     normalized = normalize_text(text)
     fragments: list[TextFragment] = []
     for match in re.finditer(r"[^\n]+", normalized):

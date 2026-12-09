@@ -10,12 +10,15 @@ service MLService {
 
 message AnalyzeRequest {
   string request_id = 1;
+  // UTF-8 текст документа, до 2 МБ.
   string text = 2;
   string language = 3;
   string model_version = 4;
 }
 
 message AnalyzeResponse {
+  // Маппинг в ml_status: OK -> done; INSUFFICIENT_TEXT/INVALID_ARGUMENT/INTERNAL -> failed;
+  // MODEL_UNAVAILABLE и транспортные ошибки gRPC -> unavailable.
   enum Status {
     STATUS_UNSPECIFIED = 0;
     OK = 1;
@@ -25,21 +28,37 @@ message AnalyzeResponse {
     INTERNAL = 5;
   }
 
+  enum Band {
+    BAND_UNSPECIFIED = 0;
+    BAND_LOW = 1;
+    BAND_REVIEW = 2;
+    BAND_HIGH = 3;
+  }
+
+  enum Confidence {
+    CONFIDENCE_UNSPECIFIED = 0;
+    CONFIDENCE_LOW = 1;
+    CONFIDENCE_NORMAL = 2;
+  }
+
   message EvidenceSpan {
+    // Смещения в Unicode codepoints по нормализованному тексту.
     uint32 start_char = 1;
     uint32 end_char = 2;
     string quote = 3;
-    float ai_probability = 4;
+    double ai_probability = 4;
   }
 
   Status status = 1;
   string model_version = 2;
-  float ai_probability = 3;
-  string band = 4;
-  string confidence = 5;
+  // Заполнено при status == OK ([0.0, 1.0]).
+  double ai_probability = 3;
+  Band band = 4;
+  Confidence confidence = 5;
   uint32 analyzed_chars = 6;
   uint32 analyzed_fragments = 7;
   uint64 inference_ms = 8;
+  // До 5 фрагментов; пусто при status != OK.
   repeated EvidenceSpan evidence = 9;
   string message = 10;
 }
