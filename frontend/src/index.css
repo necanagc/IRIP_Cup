@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --color-sdo-blue: #2b509a;
+  --color-sdo-blue-hover: #1f3d7a;
+  --color-sdo-surface: #f8f9fa;
+  --color-sdo-border: #dee2e6;
+  --color-sdo-alert-bg: #fdf4df;
+  --color-sdo-alert-border: #d9a441;
+  --color-sdo-alert-text: #7c5814;
+}
+
+@layer base {
+  body {
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+}
