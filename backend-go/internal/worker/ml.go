@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"go.uber.org/zap"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 const (
@@ -18,12 +20,11 @@ const (
 )
 
 // analyzeToReport отправляет текст в ML-сервис с ограниченным числом повторов
-// при транзиентных сбоях (ошибки gRPC или MODEL_UNAVAILABLE) и возвращает готовый AiReport.
-func (w *Worker) analyzeToReport(ctx context.Context, requestID, text string, log *zap.Logger) domain.AiReport {
-	var (
-		res domain.MLAnalyzeResult
-		err error
-	)
+// при транзиентных сбоях (транспортные ошибки gRPC или MODEL_UNAVAILABLE) и возвращает готовый AiReport.
+func (w *Worker) analyzeToReport(ctx context.Context, requestID, text string, maxAttempts int, log *zap.Logger) domain.AiReport {
+	if maxAttempts <= 0 {
+		maxAttempts = 1
+	}
 
 	req := domain.MLAnalyzeRequest{
 		RequestID: requestID,
@@ -31,13 +32,18 @@ func (w *Worker) analyzeToReport(ctx context.Context, requestID, text string, lo
 		Language:  "ru",
 	}
 
-	for attempt := 1; attempt <= w.cfg.MLMaxAttempts; attempt++ {
+	var (
+		res domain.MLAnalyzeResult
+		err error
+	)
+
+	for attempt := 1; attempt <= maxAttempts; attempt++ {
 		if ctx.Err() != nil {
-			return newUnavailableReport(defaultUnavailableMessage)
+			return newUnavailableReport("")
 		}
 
 		res, err = w.ml.Analyze(ctx, req)
-		if !shouldRetryML(res, err) || attempt == w.cfg.MLMaxAttempts {
+		if !shouldRetryML(res, err) || attempt == maxAttempts {
 			break
 		}
 
@@ -45,19 +51,19 @@ func (w *Worker) analyzeToReport(ctx context.Context, requestID, text string, lo
 		log.Warn(
 			"transient ML error, retrying",
 			zap.Int("attempt", attempt),
-			zap.Int("max_attempts", w.cfg.MLMaxAttempts),
+			zap.Int("max_attempts", maxAttempts),
 			zap.Duration("retry_in", delay),
 			zap.Error(err),
 			zap.String("ml_status", string(res.Status)),
 		)
 		if !sleepWithContext(ctx, delay) {
-			return newUnavailableReport(defaultUnavailableMessage)
+			return newUnavailableReport("")
 		}
 	}
 
 	report := mapAnalyzeResultToReport(res, err)
 	if err != nil {
-		log.Warn("ML analyze failed after retries", zap.Error(err))
+		log.Warn("ML analyze failed", zap.Error(err))
 	} else if report.Status != domain.MlStatusDone {
 		log.Info(
 			"ML analyze finished with non-done status",
@@ -69,10 +75,20 @@ func (w *Worker) analyzeToReport(ctx context.Context, requestID, text string, lo
 }
 
 // shouldRetryML определяет, имеет ли смысл повторять запрос к ML-сервису
-// (повторяем только сетевые/транспортные ошибки и MODEL_UNAVAILABLE).
+// (повторяем только транзиентные ошибки и MODEL_UNAVAILABLE; отмену, DeadlineExceeded и InvalidArgument не повторяем).
 func shouldRetryML(res domain.MLAnalyzeResult, err error) bool {
 	if err != nil {
-		return !errors.Is(err, context.Canceled)
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return false
+		}
+		var grpcErr interface{ GRPCStatus() *status.Status }
+		if errors.As(err, &grpcErr) {
+			switch grpcErr.GRPCStatus().Code() {
+			case codes.Canceled, codes.DeadlineExceeded, codes.InvalidArgument:
+				return false
+			}
+		}
+		return true
 	}
 	return res.Status == domain.MLAnalyzeStatusModelUnavailable
 }
@@ -82,27 +98,23 @@ func shouldRetryML(res domain.MLAnalyzeResult, err error) bool {
 // и OpenAPI-контракта.
 func mapAnalyzeResultToReport(res domain.MLAnalyzeResult, err error) domain.AiReport {
 	if err != nil {
-		return newUnavailableReport(defaultUnavailableMessage)
+		return newUnavailableReport("")
 	}
 
 	switch res.Status {
 	case domain.MLAnalyzeStatusOK:
-		if strings.TrimSpace(res.ModelVersion) == "" || res.Band == nil || res.Confidence == nil {
+		modelVer := strings.TrimSpace(res.ModelVersion)
+		if modelVer == "" || !validBand(res.Band) || !validConfidence(res.Confidence) {
 			return newFailedReport(res.ModelVersion, "некорректный ответ ML-сервиса")
 		}
 		score := roundScore4(clamp01(res.AiProbability))
-		chunks := res.Evidence
-		if chunks == nil {
-			chunks = []domain.FlaggedChunk{}
-		}
-		modelVer := res.ModelVersion
 		report := domain.AiReport{
 			Status:             domain.MlStatusDone,
 			AiProbabilityScore: &score,
 			Band:               res.Band,
 			Confidence:         res.Confidence,
 			ModelVersion:       &modelVer,
-			FlaggedChunks:      chunks,
+			FlaggedChunks:      sanitizeChunks(res.Evidence),
 		}
 		if msg := strings.TrimSpace(res.Message); msg != "" {
 			report.Message = &msg
@@ -110,11 +122,7 @@ func mapAnalyzeResultToReport(res domain.MLAnalyzeResult, err error) domain.AiRe
 		return report
 
 	case domain.MLAnalyzeStatusModelUnavailable:
-		msg := strings.TrimSpace(res.Message)
-		if msg == "" {
-			msg = defaultUnavailableMessage
-		}
-		return newUnavailableReport(msg)
+		return newUnavailableReport(res.Message)
 
 	case domain.MLAnalyzeStatusInsufficientText:
 		msg := strings.TrimSpace(res.Message)
@@ -123,23 +131,11 @@ func mapAnalyzeResultToReport(res domain.MLAnalyzeResult, err error) domain.AiRe
 		}
 		return newFailedReport(res.ModelVersion, msg)
 
-	case domain.MLAnalyzeStatusInvalidArgument, domain.MLAnalyzeStatusInternal:
-		msg := strings.TrimSpace(res.Message)
-		if msg == "" {
-			msg = defaultFailedMessage
-		}
-		return newFailedReport(res.ModelVersion, msg)
-
 	default:
-		msg := strings.TrimSpace(res.Message)
-		if msg == "" {
-			msg = defaultFailedMessage
-		}
-		return newFailedReport(res.ModelVersion, msg)
+		return newFailedReport(res.ModelVersion, res.Message)
 	}
 }
 
-// newFailedReport формирует отчёт со статусом failed (без score/band/confidence и с пустым массивом фрагментов).
 func newFailedReport(modelVersion, message string) domain.AiReport {
 	msg := strings.TrimSpace(message)
 	if msg == "" {
@@ -156,7 +152,6 @@ func newFailedReport(modelVersion, message string) domain.AiReport {
 	return report
 }
 
-// newUnavailableReport формирует отчёт со статусом unavailable при недоступности ML-сервиса.
 func newUnavailableReport(message string) domain.AiReport {
 	msg := strings.TrimSpace(message)
 	if msg == "" {
@@ -169,12 +164,51 @@ func newUnavailableReport(message string) domain.AiReport {
 	}
 }
 
+func sanitizeChunks(src []domain.FlaggedChunk) []domain.FlaggedChunk {
+	out := make([]domain.FlaggedChunk, 0, len(src))
+	for _, ch := range src {
+		start := max(ch.StartChar, 0)
+		end := max(ch.EndChar, start)
+		out = append(out, domain.FlaggedChunk{
+			StartChar:     start,
+			EndChar:       end,
+			Quote:         ch.Quote,
+			AiProbability: roundScore4(clamp01(ch.AiProbability)),
+		})
+	}
+	return out
+}
+
+func validBand(b *domain.AiBand) bool {
+	if b == nil {
+		return false
+	}
+	switch *b {
+	case domain.AiBandLow, domain.AiBandReview, domain.AiBandHigh:
+		return true
+	default:
+		return false
+	}
+}
+
+func validConfidence(c *domain.AiConfidence) bool {
+	if c == nil {
+		return false
+	}
+	switch *c {
+	case domain.AiConfidenceLow, domain.AiConfidenceNormal:
+		return true
+	default:
+		return false
+	}
+}
+
 // roundScore4 округляет вероятность ИИ до 4 знаков после запятой (требование OpenAPI).
 func roundScore4(v float64) float64 {
 	return math.Round(v*10000) / 10000
 }
 
-// clamp01 ограничивает значение вероятности диапазоном [0, 1] и защищает от NaN.
+// clamp01 ограничивает значение вероятности диапазоном [0, 1] и защищает от NaN/Inf.
 func clamp01(v float64) float64 {
 	if math.IsNaN(v) || v < 0 {
 		return 0

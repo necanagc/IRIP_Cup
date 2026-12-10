@@ -7,7 +7,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
 
@@ -16,22 +15,14 @@ var errNilDependencies = errors.New("worker dependencies must not be nil")
 // Worker управляет пулом фоновых горутин, которые забирают задачи из Redis
 // и координируют асинхронный ИИ-анализ сдач и черновиков.
 type Worker struct {
-	// Чтение метаданных сдачи и сохранение отчёта по ИИ в PostgreSQL
-	db domain.DBRepository
-	// Чтение .docx-файлов сданных работ из хранилища
-	files domain.FileRepository
-	// Очередь AIJob, временные тексты и результаты черновиков
-	redis domain.RedisRepository
-	// gRPC-клиент к Python ML-сервису
-	ml domain.MLClient
-	// Параметры работы пула, таймауты, ретраи и экстрактор текста
-	cfg Config
-	// Структурированный логгер воркера
+	db     domain.DBRepository
+	files  domain.FileRepository
+	redis  domain.RedisRepository
+	ml     domain.MLClient
+	cfg    Config
 	logger *zap.Logger
 }
 
-// NewWorker создаёт пул воркеров с базовыми настройками и применяет переданные опции.
-// Вызывается на этапе сборки зависимостей в app.Run.
 func NewWorker(
 	db domain.DBRepository,
 	files domain.FileRepository,
@@ -85,8 +76,6 @@ func (w *Worker) Run(ctx context.Context) error {
 	return ctx.Err()
 }
 
-// workerLoop реализует транспортный цикл одного воркера: извлекает задачу из Redis,
-// сдерживает нагрузку через backoff при сбоях очереди и передаёт задачу на обработку.
 func (w *Worker) workerLoop(ctx context.Context, workerID int) {
 	log := w.logger.With(zap.Int("worker_id", workerID))
 	backoff := w.cfg.InitialBackoff
@@ -101,7 +90,7 @@ func (w *Worker) workerLoop(ctx context.Context, workerID int) {
 			if ctx.Err() != nil || errors.Is(err, context.Canceled) {
 				return
 			}
-			if errors.Is(err, domain.ErrNotFound) || errors.Is(err, redis.Nil) {
+			if errors.Is(err, domain.ErrNotFound) {
 				backoff = w.cfg.InitialBackoff
 				continue
 			}
@@ -110,10 +99,7 @@ func (w *Worker) workerLoop(ctx context.Context, workerID int) {
 			if !sleepWithContext(ctx, backoff) {
 				return
 			}
-			backoff *= 2
-			if backoff > w.cfg.MaxBackoff {
-				backoff = w.cfg.MaxBackoff
-			}
+			backoff = min(backoff*2, w.cfg.MaxBackoff)
 			continue
 		}
 
@@ -128,6 +114,7 @@ func (w *Worker) processJobSafe(ctx context.Context, job domain.AIJob, log *zap.
 	defer func() {
 		if r := recover(); r != nil {
 			log.Error("panic recovered in AI worker", zap.Any("panic", r), zap.String("kind", string(job.Kind)))
+			w.failJobAfterPanic(ctx, job, log)
 		}
 	}()
 
@@ -141,8 +128,58 @@ func (w *Worker) processJobSafe(ctx context.Context, job domain.AIJob, log *zap.
 	}
 }
 
-// sleepWithContext выполняет паузу, которая немедленно прерывается при отмене контекста,
-// чтобы воркер не задерживал остановку приложения.
+// failJobAfterPanic не даёт задаче после паники навсегда остаться в статусе queued.
+func (w *Worker) failJobAfterPanic(ctx context.Context, job domain.AIJob, log *zap.Logger) {
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), w.cfg.CleanupTimeout)
+	defer cancel()
+
+	report := newFailedReport("", defaultFailedMessage)
+
+	switch job.Kind {
+	case domain.AIJobKindSubmission:
+		if job.SubmissionID == nil {
+			return
+		}
+		uploadedAt := time.Time{}
+		if job.UploadedAt != nil {
+			uploadedAt = *job.UploadedAt
+		} else {
+			sub, err := w.db.GetSubmissionForAI(cleanupCtx, *job.SubmissionID)
+			if err != nil {
+				log.Error("failed to load submission after panic", zap.Error(err))
+				return
+			}
+			uploadedAt = sub.UploadedAt
+		}
+		if _, err := w.db.SaveSubmissionAIResult(cleanupCtx, *job.SubmissionID, uploadedAt, report); err != nil {
+			log.Error("failed to mark submission failed after panic", zap.Error(err))
+		}
+
+	case domain.AIJobKindDraft:
+		if job.DraftCheckID == nil {
+			return
+		}
+		if err := w.redis.DeleteDraftText(cleanupCtx, *job.DraftCheckID); err != nil {
+			log.Warn("failed to delete draft text after panic", zap.Error(err))
+		}
+		if err := w.redis.UpdateDraftCheckAI(cleanupCtx, *job.DraftCheckID, report); err != nil && !errors.Is(err, domain.ErrNotFound) {
+			log.Warn("failed to mark draft failed after panic", zap.Error(err))
+		}
+	}
+}
+
+// requeueJob возвращает прерванную при остановке задачу обратно в Redis,
+// чтобы она не потерялась в статусе queued.
+func (w *Worker) requeueJob(ctx context.Context, job domain.AIJob, log *zap.Logger) {
+	requeueCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), w.cfg.CleanupTimeout)
+	defer cancel()
+
+	if err := w.redis.EnqueueAIJob(requeueCtx, job); err != nil {
+		log.Warn("failed to requeue interrupted AI job", zap.Error(err))
+	}
+}
+
+// sleepWithContext выполняет паузу, которая немедленно прерывается при отмене контекста.
 func sleepWithContext(ctx context.Context, d time.Duration) bool {
 	if d <= 0 {
 		return ctx.Err() == nil

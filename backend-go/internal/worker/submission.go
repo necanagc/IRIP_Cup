@@ -23,6 +23,10 @@ func (w *Worker) processSubmissionJob(ctx context.Context, job domain.AIJob, log
 
 	sub, err := w.db.GetSubmissionForAI(ctx, subID)
 	if err != nil {
+		if ctx.Err() != nil {
+			w.requeueJob(ctx, job, jobLog)
+			return
+		}
 		if errors.Is(err, domain.ErrNotFound) {
 			jobLog.Debug("submission not found, skipping AI job")
 			return
@@ -42,35 +46,29 @@ func (w *Worker) processSubmissionJob(ctx context.Context, job domain.AIJob, log
 
 	data, err := w.files.Read(ctx, sub.StorageRef)
 	if err != nil {
-		jobLog.Warn("failed to read submission file for AI", zap.String("storage_ref", sub.StorageRef), zap.Error(err))
-		msg := "сервис анализа ИИ временно недоступен"
-		status := domain.MlStatusUnavailable
-		if errors.Is(err, domain.ErrNotFound) {
-			msg = "файл работы не найден в хранилище"
-			status = domain.MlStatusFailed
+		if ctx.Err() != nil {
+			w.requeueJob(ctx, job, jobLog)
+			return
 		}
-		w.saveSubmissionReport(ctx, sub, domain.AiReport{
-			Status:        status,
-			FlaggedChunks: []domain.FlaggedChunk{},
-			Message:       &msg,
-		}, jobLog)
+		jobLog.Warn("failed to read submission file for AI", zap.String("storage_ref", sub.StorageRef), zap.Error(err))
+		report := newUnavailableReport("")
+		if errors.Is(err, domain.ErrNotFound) {
+			report = newFailedReport("", "файл работы не найден в хранилище")
+		}
+		w.saveSubmissionReport(ctx, sub, report, jobLog)
 		return
 	}
 
 	text, err := w.cfg.ExtractText(data)
 	if err != nil {
 		jobLog.Warn("failed to extract text from submission docx", zap.Error(err))
-		msg := "не удалось извлечь текст из файла .docx"
-		w.saveSubmissionReport(ctx, sub, domain.AiReport{
-			Status:        domain.MlStatusFailed,
-			FlaggedChunks: []domain.FlaggedChunk{},
-			Message:       &msg,
-		}, jobLog)
+		w.saveSubmissionReport(ctx, sub, newFailedReport("", "не удалось извлечь текст из файла .docx"), jobLog)
 		return
 	}
 
-	report := w.analyzeToReport(ctx, sub.ID.String(), text, jobLog)
+	report := w.analyzeToReport(ctx, sub.ID.String(), text, w.cfg.MLMaxAttempts, jobLog)
 	if ctx.Err() != nil {
+		w.requeueJob(ctx, job, jobLog)
 		return
 	}
 
@@ -80,7 +78,10 @@ func (w *Worker) processSubmissionJob(ctx context.Context, job domain.AIJob, log
 // saveSubmissionReport фиксирует результат ИИ-проверки в PostgreSQL только если
 // версия сдачи (uploaded_at) не изменилась за время анализа, защищая от гонок с перезаливкой.
 func (w *Worker) saveSubmissionReport(ctx context.Context, sub domain.Submission, report domain.AiReport, log *zap.Logger) {
-	updated, err := w.db.SaveSubmissionAIResult(ctx, sub.ID, sub.UploadedAt, report)
+	saveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), w.cfg.CleanupTimeout)
+	defer cancel()
+
+	updated, err := w.db.SaveSubmissionAIResult(saveCtx, sub.ID, sub.UploadedAt, report)
 	if err != nil {
 		log.Error("failed to save submission AI result", zap.Error(err))
 		return

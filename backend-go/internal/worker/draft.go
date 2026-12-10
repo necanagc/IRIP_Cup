@@ -6,12 +6,11 @@ import (
 	"errors"
 	"unicode/utf8"
 
-	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
 
 // processDraftJob выполняет асинхронный ИИ-анализ черновой проверки:
-// забирает извлечённый текст из временного ключа Redis, отправляет его в ML-сервис,
+// забирает извлечённый текст из временного ключа Redis, отправляет его в ML-сервис без ретраев,
 // гарантированно удаляет временный ключ с текстом и обновляет отчёт черновика в Redis.
 func (w *Worker) processDraftJob(ctx context.Context, job domain.AIJob, log *zap.Logger) {
 	if job.DraftCheckID == nil {
@@ -24,7 +23,11 @@ func (w *Worker) processDraftJob(ctx context.Context, job domain.AIJob, log *zap
 
 	text, err := w.redis.GetDraftText(ctx, checkID)
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) || errors.Is(err, redis.Nil) {
+		if ctx.Err() != nil {
+			w.requeueJob(ctx, job, jobLog)
+			return
+		}
+		if errors.Is(err, domain.ErrNotFound) {
 			jobLog.Debug("draft text not found or expired, skipping AI job")
 			return
 		}
@@ -32,21 +35,23 @@ func (w *Worker) processDraftJob(ctx context.Context, job domain.AIJob, log *zap
 		return
 	}
 
-	report := w.analyzeToReport(ctx, checkID.String(), text, jobLog)
+	// Для черновика ретраи не делаем: по спеке UI должен сразу получить unavailable после таймаута.
+	report := w.analyzeToReport(ctx, checkID.String(), text, 1, jobLog)
+	if ctx.Err() != nil {
+		w.requeueJob(ctx, job, jobLog)
+		return
+	}
 
-	// Временный ключ с текстом удаляем сразу после ответа ML, даже при отмене ctx.
+	// Временный ключ с текстом удаляем сразу после ответа ML и сохраняем результат даже при отмене ctx.
 	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), w.cfg.CleanupTimeout)
 	defer cancel()
+
 	if delErr := w.redis.DeleteDraftText(cleanupCtx, checkID); delErr != nil {
 		jobLog.Warn("failed to delete temporary draft text", zap.Error(delErr))
 	}
 
-	if ctx.Err() != nil {
-		return
-	}
-
-	if err := w.redis.UpdateDraftCheckAI(ctx, checkID, report); err != nil {
-		if errors.Is(err, domain.ErrNotFound) || errors.Is(err, redis.Nil) {
+	if err := w.redis.UpdateDraftCheckAI(cleanupCtx, checkID, report); err != nil {
+		if errors.Is(err, domain.ErrNotFound) {
 			jobLog.Debug("draft check expired before AI result could be saved")
 			return
 		}

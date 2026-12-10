@@ -13,36 +13,25 @@ const (
 	defaultMLMaxAttempts  = 3
 	defaultMLRetryBackoff = 500 * time.Millisecond
 	defaultMaxTextBytes   = 2 * 1024 * 1024 // Лимит текста для gRPC ML-сервиса (2 МБ)
-	defaultCleanupTimeout = 2 * time.Second // Таймаут на удаление временного ключа текста черновика
+	defaultCleanupTimeout = 2 * time.Second // Таймаут на финализацию задач и удаление временного ключа черновика
 )
 
 // TextExtractor извлекает обычный UTF-8 текст из содержимого .docx-файла.
 // Позволяет изолировать пакет worker от конкретной реализации internal/docx.
 type TextExtractor func(data []byte) (string, error)
 
-// Config объединяет параметры работы воркер-пула и его таймауты.
 type Config struct {
-	// Количество параллельных горутин-воркеров в пуле
-	Concurrency int
-	// Таймаут блокирующего ожидания задачи из Redis
+	Concurrency    int
 	DequeueTimeout time.Duration
-	// Начальная пауза перед повтором при ошибке Redis
 	InitialBackoff time.Duration
-	// Максимальная пауза экспоненциального backoff при сбоях Redis
-	MaxBackoff time.Duration
-	// Максимальное число попыток вызова ML-сервиса при транзиентных сбоях
-	MLMaxAttempts int
-	// Базовая пауза между повторными попытками вызова ML-сервиса
+	MaxBackoff     time.Duration
+	MLMaxAttempts  int
 	MLRetryBackoff time.Duration
-	// Максимальный размер текста (в байтах UTF-8), передаваемый в ML-сервис
-	MaxTextBytes int
-	// Таймаут на удаление временного ключа текста черновика в Redis
+	MaxTextBytes   int
 	CleanupTimeout time.Duration
-	// Функция извлечения текста из .docx (по умолчанию заглушка до подключения internal/docx)
-	ExtractText TextExtractor
+	ExtractText    TextExtractor
 }
 
-// defaultConfig возвращает конфигурацию воркера со значениями по умолчанию.
 func defaultConfig(concurrency int) Config {
 	if concurrency <= 0 {
 		concurrency = defaultConcurrency
@@ -60,10 +49,8 @@ func defaultConfig(concurrency int) Config {
 	}
 }
 
-// Option задаёт необязательные параметры конфигурации Worker.
 type Option func(*Worker)
 
-// WithDequeueTimeout задаёт таймаут блокирующего ожидания задачи при чтении очереди Redis.
 func WithDequeueTimeout(d time.Duration) Option {
 	return func(w *Worker) {
 		if d > 0 {
@@ -72,19 +59,20 @@ func WithDequeueTimeout(d time.Duration) Option {
 	}
 }
 
-// WithErrorBackoff задаёт начальную и максимальную паузу экспоненциального backoff при сбоях Redis.
 func WithErrorBackoff(initial, max time.Duration) Option {
 	return func(w *Worker) {
 		if initial > 0 {
 			w.cfg.InitialBackoff = initial
 		}
-		if max >= initial && max > 0 {
+		if max > 0 {
 			w.cfg.MaxBackoff = max
+		}
+		if w.cfg.MaxBackoff < w.cfg.InitialBackoff {
+			w.cfg.MaxBackoff = w.cfg.InitialBackoff
 		}
 	}
 }
 
-// WithTextExtractor подменяет функцию извлечения текста из .docx (для подключения internal/docx или тестов).
 func WithTextExtractor(fn TextExtractor) Option {
 	return func(w *Worker) {
 		if fn != nil {
@@ -93,7 +81,6 @@ func WithTextExtractor(fn TextExtractor) Option {
 	}
 }
 
-// WithMLRetry задаёт максимальное число попыток и базовую паузу при транзиентных сбоях ML-сервиса.
 func WithMLRetry(maxAttempts int, baseBackoff time.Duration) Option {
 	return func(w *Worker) {
 		if maxAttempts > 0 {
