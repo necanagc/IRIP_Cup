@@ -1,4 +1,6 @@
-.PHONY: gen gen-proto gen-proto-py gen-openapi gen-certs tidy seed
+COMPOSE_PROD := docker compose --env-file .env -f docker-compose.yml -f docker-compose.prod.yml
+
+.PHONY: gen gen-proto gen-proto-py gen-openapi gen-certs tidy seed deploy backup-db ps logs
 
 gen: gen-proto gen-openapi gen-certs
 
@@ -21,8 +23,23 @@ gen-certs:
 	mkdir -p certs
 	openssl genrsa -out certs/private.pem 2048
 	openssl rsa -in certs/private.pem -pubout -out certs/public.pem
+	chmod 600 certs/private.pem
+	chmod 644 certs/public.pem
 
 tidy:
 	cd backend-go && go mod tidy
 
 seed:
+
+deploy:
+	bash scripts/deploy.sh
+
+backup-db:
+	mkdir -p backups
+	docker exec gostcontrol_db sh -c 'pg_dump -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' | gzip > backups/gostcontrol_$$(date +%Y%m%d_%H%M%S).sql.gz
+
+ps:
+	$(COMPOSE_PROD) ps
+
+logs:
+	$(COMPOSE_PROD) logs -f --tail=100

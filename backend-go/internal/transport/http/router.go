@@ -31,6 +31,9 @@ func NewRouter(cfg RouterParams) (*gin.Engine, error) {
 
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
+	if err := r.SetTrustedProxies([]string{"127.0.0.1", "::1", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"}); err != nil {
+		return nil, fmt.Errorf("set trusted proxies: %w", err)
+	}
 	// Контекст обработчиков (*gin.Context) отменяется вместе с запросом клиента.
 	r.ContextWithFallback = true
 

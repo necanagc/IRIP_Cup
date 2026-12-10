@@ -11,7 +11,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/server 
 FROM alpine:latest
 
 RUN apk add --no-cache ca-certificates tzdata \
-    && addgroup -S app && adduser -S app -G app
+    && addgroup -g 1000 -S app && adduser -u 1000 -S app -G app
 
 WORKDIR /app
 
