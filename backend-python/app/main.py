@@ -1,30 +1,42 @@
-import os
-import signal
-import socket
+from __future__ import annotations
+
+import logging
+
+from .analyzer import Analyzer
+from .config import Settings
+from .grpc_server import create_server
+from .model import ModelUnavailable, OnnxModelRunner
+
+
+LOGGER = logging.getLogger(__name__)
 
 
 def main() -> None:
-    port = int(os.getenv("GRPC_PORT", "50051"))
-    running = True
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
+    settings = Settings.from_env()
+    runner = OnnxModelRunner(
+        settings.model_path, settings.manifest_path, settings.model_version
+    )
+    try:
+        runner.load()
+    except ModelUnavailable:
+        LOGGER.exception("model artifacts unavailable; starting with readiness=false")
 
-    def handle_stop(_signum: int, _frame: object) -> None:
-        nonlocal running
-        running = False
-
-    signal.signal(signal.SIGTERM, handle_stop)
-    signal.signal(signal.SIGINT, handle_stop)
-
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as srv:
-        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        srv.bind(("0.0.0.0", port))
-        srv.listen(16)
-        srv.settimeout(1.0)
-        while running:
-            try:
-                conn, _ = srv.accept()
-                conn.close()
-            except TimeoutError:
-                continue
+    server = create_server(Analyzer(settings, runner), settings)
+    server.start()
+    LOGGER.info(
+        "ML gRPC server started on %s:%s (model_ready=%s)",
+        settings.grpc_host,
+        settings.grpc_port,
+        runner.ready,
+    )
+    try:
+        server.wait_for_termination()
+    except KeyboardInterrupt:
+        server.stop(grace=5).wait()
 
 
 if __name__ == "__main__":

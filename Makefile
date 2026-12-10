@@ -9,10 +9,9 @@ gen-proto:
 		contracts/proto/ml.proto
 
 gen-proto-py:
-	mkdir -p backend-python/app/gen
 	python3 -m grpc_tools.protoc -I contracts/proto \
-		--python_out=backend-python/app/gen \
-		--grpc_python_out=backend-python/app/gen \
+		--python_out=backend-python \
+		--grpc_python_out=backend-python \
 		contracts/proto/ml.proto
 
 gen-openapi:
