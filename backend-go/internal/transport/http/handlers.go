@@ -5,59 +5,45 @@ import (
 	"backend-go/internal/gen/openapi"
 	"context"
 	"errors"
+	"time"
 
 	"go.uber.org/zap"
 )
 
+// HandlerParams — зависимости HTTP-обработчиков.
+type HandlerParams struct {
+	Auth           domain.AuthService
+	Submissions    domain.SubmissionService
+	Management     domain.ManagementService
+	Cookie         CookieSettings
+	MaxUploadBytes int64
+	Logger         *zap.Logger
+}
+
+// Handler реализует openapi.StrictServerInterface. Методы разнесены по файлам *_handlers.go
+// по группам эндпоинтов; ошибки сервисов переводятся в ответы в errors.go.
 type Handler struct {
-	auth        domain.AuthService
-	submissions domain.SubmissionService
-	management  domain.ManagementService
-	logger      *zap.Logger
+	auth           domain.AuthService
+	submissions    domain.SubmissionService
+	management     domain.ManagementService
+	cookie         CookieSettings
+	maxUploadBytes int64
+	logger         *zap.Logger
+	now            func() time.Time
 }
 
 var _ openapi.StrictServerInterface = (*Handler)(nil)
 
-func NewHandler(
-	auth domain.AuthService,
-	submissions domain.SubmissionService,
-	management domain.ManagementService,
-	logger *zap.Logger,
-) *Handler {
+func NewHandler(p HandlerParams) *Handler {
 	return &Handler{
-		auth:        auth,
-		submissions: submissions,
-		management:  management,
-		logger:      logger,
+		auth:           p.Auth,
+		submissions:    p.Submissions,
+		management:     p.Management,
+		cookie:         p.Cookie,
+		maxUploadBytes: p.MaxUploadBytes,
+		logger:         p.Logger,
+		now:            time.Now,
 	}
-}
-
-func (h *Handler) GetAdminDashboardStats(ctx context.Context, request openapi.GetAdminDashboardStatsRequestObject) (openapi.GetAdminDashboardStatsResponseObject, error) {
-	return nil, nil
-}
-
-func (h *Handler) Login(ctx context.Context, request openapi.LoginRequestObject) (openapi.LoginResponseObject, error) {
-	return nil, nil
-}
-
-func (h *Handler) Logout(ctx context.Context, request openapi.LogoutRequestObject) (openapi.LogoutResponseObject, error) {
-	return nil, nil
-}
-
-func (h *Handler) GetCurrentUser(ctx context.Context, request openapi.GetCurrentUserRequestObject) (openapi.GetCurrentUserResponseObject, error) {
-	return nil, nil
-}
-
-func (h *Handler) RefreshToken(ctx context.Context, request openapi.RefreshTokenRequestObject) (openapi.RefreshTokenResponseObject, error) {
-	return nil, nil
-}
-
-func (h *Handler) CreateDraftCheck(ctx context.Context, request openapi.CreateDraftCheckRequestObject) (openapi.CreateDraftCheckResponseObject, error) {
-	return nil, nil
-}
-
-func (h *Handler) GetDraftCheck(ctx context.Context, request openapi.GetDraftCheckRequestObject) (openapi.GetDraftCheckResponseObject, error) {
-	return nil, nil
 }
 
 func (h *Handler) GetHealth(ctx context.Context, _ openapi.GetHealthRequestObject) (openapi.GetHealthResponseObject, error) {
@@ -79,32 +65,4 @@ func (h *Handler) GetHealth(ctx context.Context, _ openapi.GetHealthRequestObjec
 	}
 
 	return openapi.GetHealth200JSONResponse{Status: openapi.Ok}, nil
-}
-
-func (h *Handler) ListStudentSubmissions(ctx context.Context, request openapi.ListStudentSubmissionsRequestObject) (openapi.ListStudentSubmissionsResponseObject, error) {
-	return nil, nil
-}
-
-func (h *Handler) UpsertSubmission(ctx context.Context, request openapi.UpsertSubmissionRequestObject) (openapi.UpsertSubmissionResponseObject, error) {
-	return nil, nil
-}
-
-func (h *Handler) GetMySubmission(ctx context.Context, request openapi.GetMySubmissionRequestObject) (openapi.GetMySubmissionResponseObject, error) {
-	return nil, nil
-}
-
-func (h *Handler) GetSubmissionById(ctx context.Context, request openapi.GetSubmissionByIdRequestObject) (openapi.GetSubmissionByIdResponseObject, error) {
-	return nil, nil
-}
-
-func (h *Handler) AddSubmissionComment(ctx context.Context, request openapi.AddSubmissionCommentRequestObject) (openapi.AddSubmissionCommentResponseObject, error) {
-	return nil, nil
-}
-
-func (h *Handler) DownloadSubmissionFile(ctx context.Context, request openapi.DownloadSubmissionFileRequestObject) (openapi.DownloadSubmissionFileResponseObject, error) {
-	return nil, nil
-}
-
-func (h *Handler) GetCurrentTopic(ctx context.Context, request openapi.GetCurrentTopicRequestObject) (openapi.GetCurrentTopicResponseObject, error) {
-	return nil, nil
 }

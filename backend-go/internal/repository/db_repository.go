@@ -3,13 +3,17 @@ package repository
 import (
 	"backend-go/internal/domain"
 	"context"
-	"time"
+	"errors"
+	"fmt"
 
-	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/zap"
 )
 
+// DbRepository — доступ к PostgreSQL. Методы разнесены по файлам db_*.go по сущностям.
+// Здесь только SQL и маппинг ошибок; бизнес-правила — в internal/service.
 type DbRepository struct {
 	db     *pgxpool.Pool
 	logger *zap.Logger
@@ -28,66 +32,34 @@ func (r *DbRepository) Ping(ctx context.Context) error {
 	return r.db.Ping(ctx)
 }
 
-func (r *DbRepository) GetUserByLogin(ctx context.Context, login string) (domain.User, error) {
-	return domain.User{}, nil
+// querier — общий интерфейс пула и транзакции.
+type querier interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-func (r *DbRepository) GetUserByID(ctx context.Context, id uuid.UUID) (domain.User, error) {
-	return domain.User{}, nil
-}
+// inTx выполняет fn в транзакции: коммит при nil, иначе откат.
+func (r *DbRepository) inTx(ctx context.Context, fn func(tx pgx.Tx) error) error {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }() // no-op после Commit
 
-func (r *DbRepository) CreateRefreshToken(ctx context.Context, token domain.RefreshToken) error {
+	if err := fn(tx); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit tx: %w", err)
+	}
 	return nil
 }
 
-func (r *DbRepository) GetRefreshTokenByHash(ctx context.Context, tokenHash string) (domain.RefreshToken, error) {
-	return domain.RefreshToken{}, nil
-}
-
-func (r *DbRepository) RotateRefreshToken(ctx context.Context, oldTokenHash string, newToken domain.RefreshToken) error {
-	return nil
-}
-
-func (r *DbRepository) RevokeRefreshToken(ctx context.Context, tokenHash string) error {
-	return nil
-}
-
-func (r *DbRepository) UpsertGostProfile(ctx context.Context, profile domain.GostProfile) error {
-	return nil
-}
-
-func (r *DbRepository) GetCurrentTopic(ctx context.Context) (domain.Topic, error) {
-	return domain.Topic{}, nil
-}
-
-func (r *DbRepository) UpsertSubmissionWithReport(ctx context.Context, sub domain.Submission, report domain.CheckReport) (domain.UpsertSubmissionResult, error) {
-	return domain.UpsertSubmissionResult{}, nil
-}
-
-func (r *DbRepository) GetSubmissionByStudentAndTopic(ctx context.Context, studentID, topicID uuid.UUID) (domain.SubmissionDetail, error) {
-	return domain.SubmissionDetail{}, nil
-}
-
-func (r *DbRepository) GetSubmissionByID(ctx context.Context, submissionID uuid.UUID) (domain.SubmissionDetail, error) {
-	return domain.SubmissionDetail{}, nil
-}
-
-func (r *DbRepository) ListStudentSubmissions(ctx context.Context, topicID uuid.UUID, filter domain.SubmissionFilter) ([]domain.StudentSubmissionItem, error) {
-	return nil, nil
-}
-
-func (r *DbRepository) AddTeacherComment(ctx context.Context, comment domain.TeacherComment) (domain.TeacherComment, error) {
-	return domain.TeacherComment{}, nil
-}
-
-func (r *DbRepository) GetSubmissionForAI(ctx context.Context, submissionID uuid.UUID) (domain.Submission, error) {
-	return domain.Submission{}, nil
-}
-
-func (r *DbRepository) SaveSubmissionAIResult(ctx context.Context, submissionID uuid.UUID, expectedUploadedAt time.Time, report domain.AiReport) (bool, error) {
-	return false, nil
-}
-
-func (r *DbRepository) GetAdminDashboardStats(ctx context.Context, topicID uuid.UUID) (domain.AdminDashboardStats, error) {
-	return domain.AdminDashboardStats{}, nil
+// notFound переводит pgx.ErrNoRows в domain.ErrNotFound.
+func notFound(err error) error {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.ErrNotFound
+	}
+	return err
 }

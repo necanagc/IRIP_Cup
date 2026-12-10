@@ -5,6 +5,7 @@ import (
 	"backend-go/internal/gen/openapi"
 	"backend-go/internal/transport/http/middleware"
 	"crypto/rsa"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -18,14 +19,27 @@ type RouterParams struct {
 	AllowedOrigins []string
 }
 
-func NewRouter(cfg RouterParams) *gin.Engine {
+func NewRouter(cfg RouterParams) (*gin.Engine, error) {
+	spec, err := openapi.GetSpec()
+	if err != nil {
+		return nil, fmt.Errorf("load openapi spec: %w", err)
+	}
+	policy, err := middleware.NewAccessPolicy(spec)
+	if err != nil {
+		return nil, fmt.Errorf("build access policy: %w", err)
+	}
+
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
+	// Контекст обработчиков (*gin.Context) отменяется вместе с запросом клиента.
+	r.ContextWithFallback = true
 
 	r.Use(
 		middleware.Logger(cfg.Logger),
 		middleware.Recovery(cfg.Logger),
 		middleware.CORS(cfg.AllowedOrigins),
+		middleware.Authenticate(policy, cfg.PublicKey),
+		middleware.Authorize(policy),
 	)
 
 	strictHandler := openapi.NewStrictHandlerWithOptions(cfg.Handler, nil, openapi.StrictGinServerOptions{
@@ -64,5 +78,5 @@ func NewRouter(cfg RouterParams) *gin.Engine {
 		},
 	})
 
-	return r
+	return r, nil
 }
