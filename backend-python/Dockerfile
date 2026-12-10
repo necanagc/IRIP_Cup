@@ -7,10 +7,15 @@ WORKDIR /app
 
 RUN addgroup --system app && adduser --system --ingroup app app
 
-COPY requirements.txt ./
+COPY backend-python/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY . .
+COPY contracts/proto/ml.proto /tmp/ml.proto
+RUN python -m grpc_tools.protoc -I /tmp \
+    --python_out=/app --grpc_python_out=/app /tmp/ml.proto
+
+COPY backend-python/app ./app
+COPY backend-python/training/__init__.py backend-python/training/features.py ./training/
 
 USER app
 

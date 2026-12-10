@@ -5,6 +5,7 @@ import (
 	"backend-go/internal/gen/openapi"
 	"backend-go/internal/transport/http/middleware"
 	"crypto/rsa"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -18,17 +19,30 @@ type RouterParams struct {
 	AllowedOrigins []string
 }
 
-func NewRouter(cfg RouterParams) *gin.Engine {
+func NewRouter(cfg RouterParams) (*gin.Engine, error) {
+	spec, err := openapi.GetSpec()
+	if err != nil {
+		return nil, fmt.Errorf("load openapi spec: %w", err)
+	}
+	policy, err := middleware.NewAccessPolicy(spec)
+	if err != nil {
+		return nil, fmt.Errorf("build access policy: %w", err)
+	}
+
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
-	if err := r.SetTrustedProxies([]string{"127.0.0.1", "::1", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"}); err != nil && cfg.Logger != nil {
-		cfg.Logger.Error("set trusted proxies failed", zap.Error(err))
+	if err := r.SetTrustedProxies([]string{"127.0.0.1", "::1", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"}); err != nil {
+		return nil, fmt.Errorf("set trusted proxies: %w", err)
 	}
+	// Контекст обработчиков (*gin.Context) отменяется вместе с запросом клиента.
+	r.ContextWithFallback = true
 
 	r.Use(
 		middleware.Logger(cfg.Logger),
 		middleware.Recovery(cfg.Logger),
 		middleware.CORS(cfg.AllowedOrigins),
+		middleware.Authenticate(policy, cfg.PublicKey),
+		middleware.Authorize(policy),
 	)
 
 	strictHandler := openapi.NewStrictHandlerWithOptions(cfg.Handler, nil, openapi.StrictGinServerOptions{
@@ -67,5 +81,5 @@ func NewRouter(cfg RouterParams) *gin.Engine {
 		},
 	})
 
-	return r
+	return r, nil
 }

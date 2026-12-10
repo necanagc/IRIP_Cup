@@ -5,9 +5,12 @@
 
 ## Подготовка датасета
 
-Скачать `CoffeBank/Ru-hard-detection-dataset` из официального репозитория в
-локальный каталог, например `backend-python/training/data/raw/`. Этот каталог
-должен оставаться вне git.
+Источник: [`CoffeBank/Ru-hard-detection-dataset`](https://github.com/CoffeBank/Ru-hard-detection-dataset),
+снимок `2d6477427de88ec8ad86698917fe16f49a556b81` (лицензия MIT).
+Для первого эксперимента используется только `main/` (news, essay,
+scientific_texts); большой дополнительный раздел `long_sc/` не загружается.
+JSON-файлы находятся в `backend-python/training/data/raw/main/`. Каталог
+`raw/` исключён из git: не добавляйте тексты корпуса в коммиты.
 
 ```bash
 python backend-python/training/prepare_dataset.py \
@@ -38,12 +41,32 @@ python backend-python/training/prepare_dataset.py \
 После подготовки JSONL запускается:
 
 ```bash
-python backend-python/training/train_baseline.py \
+PYTHONPATH=backend-python python3 -m training.train_baseline \
   --data-dir backend-python/training/data/processed \
-  --output-dir backend-python/training/artifacts/baseline-v1
+  --output-dir backend-python/models/baseline-v1
 ```
 
-Baseline объединяет word TF-IDF, character TF-IDF и 10 стилометрических
-признаков, затем обучает `LogisticRegression`. В output записываются
-`model.joblib` и `metrics.json`. `metrics.json` является обязательным
-артефактом ревью: там есть распределение классов и метрики validation/test.
+Обучение выполняется на фрагментах до 2 000 символов с перекрытием 200
+символов. Word TF-IDF, character TF-IDF и 10 стилометрических признаков
+подаются в `LogisticRegression`; для оценки документа оценки его фрагментов
+усредняются. Platt-калибровка обучается на одной части validation-групп,
+пороги `review`/`high` выбираются по заданной целевой precision на другой
+части; группы не пересекаются. Пороги затем фиксируются и однократно
+измеряются на test.
+
+Training-зависимости устанавливаются отдельно:
+
+```bash
+python3 -m pip install -r backend-python/training/requirements.txt
+python3 -m pip install -r backend-python/requirements.txt
+```
+
+Для полного запуска создаются `model.onnx`, `preprocessor.joblib`,
+`classifier.joblib`, `metrics.json` и `model_manifest.json`. ONNX экспорт
+проверяется сравнением вероятностей с scikit-learn на примерах test.
+Каталог `backend-python/models/` подключён в compose-контейнер только для
+чтения и исключён из Git.
+`metrics.json` содержит confusion matrix, ROC-AUC, PR-AUC, F1, precision,
+recall и Brier score на уровне документов. Для проверки метрик без ONNX
+зависимостей можно добавить `--metrics-only`; такой запуск не создаёт модель
+для runtime.

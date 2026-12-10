@@ -18,6 +18,8 @@ backend-python/training/data/raw/*
 backend-python/training/data/processed/*
 !backend-python/training/data/raw/.gitkeep
 !backend-python/training/data/processed/.gitkeep
+backend-python/training/artifacts/
+backend-python/models/
 
 *.log
 tmp/

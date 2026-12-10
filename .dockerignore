@@ -1,0 +1,13 @@
+.git
+.DS_Store
+**/__pycache__
+**/.pytest_cache
+**/.venv
+**/node_modules
+**/dist
+**/build
+backend-python/training/data/raw
+backend-python/training/data/processed
+backend-python/training/artifacts
+backend-python/models
+data/uploads
