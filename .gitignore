@@ -5,8 +5,11 @@
 .env
 .env.*
 !.env.example
+!.env.prod.example
 certs/
 *.pem
+deployments/angie/angie.prod.conf
+backups/
 
 data/uploads/*
 !data/uploads/.gitkeep

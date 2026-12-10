@@ -21,6 +21,9 @@ type RouterParams struct {
 func NewRouter(cfg RouterParams) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
+	if err := r.SetTrustedProxies([]string{"127.0.0.1", "::1", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"}); err != nil && cfg.Logger != nil {
+		cfg.Logger.Error("set trusted proxies failed", zap.Error(err))
+	}
 
 	r.Use(
 		middleware.Logger(cfg.Logger),
