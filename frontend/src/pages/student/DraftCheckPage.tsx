@@ -6,21 +6,17 @@ import * as checksApi from '@/api/checks'
 import { queryKeys } from '@/api/queryKeys'
 import * as topicApi from '@/api/topic'
 import type { DraftCheckMode } from '@/api/types'
-import { useAuthActions, useAuthState } from '@/app/auth/AuthContext'
+import { useAuthActions, useAuthState } from '@/app/auth/useAuth'
 import { AiReportView } from '@/entities/report/AiReportView'
 import { GostReportView } from '@/entities/report/GostReportView'
+import { studentTabs } from '@/pages/student/studentTabs'
 import { AlertBanner } from '@/shared/components/AlertBanner'
-import { AppShell, type NavTab } from '@/shared/components/AppShell'
+import { AppShell } from '@/shared/components/AppShell'
 import { FileDropzone } from '@/shared/components/FileDropzone'
 import { StatusPill } from '@/shared/components/StatusPill'
 import { ApiRequestError, extractApiError } from '@/shared/lib/errors'
 import { formatAiProbability, formatDateTime } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/cn'
-
-export const studentTabs: NavTab[] = [
-  { to: '/student/draft', label: 'Самопроверка' },
-  { to: '/student/submission', label: 'Сдача работы' },
-]
 
 const modes: { value: DraftCheckMode; label: string }[] = [
   { value: 'gost_and_ai', label: 'ГОСТ 7.32 + ИИ' },

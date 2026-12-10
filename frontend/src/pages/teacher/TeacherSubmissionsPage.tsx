@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { queryKeys } from '@/api/queryKeys'
 import * as submissionsApi from '@/api/submissions'
 import type { DisplaySubmissionStatus, GostStatus, StudentSubmissionListItem } from '@/api/types'
-import { useAuthActions, useAuthState } from '@/app/auth/AuthContext'
+import { useAuthActions, useAuthState } from '@/app/auth/useAuth'
 import { SubmissionStatusPill } from '@/entities/submission/SubmissionStatusPill'
 import { selectTeacherTopicSummary } from '@/features/teacher-review/statsSelector'
 import { TeacherSubmissionPanel } from '@/features/teacher-review/TeacherSubmissionPanel'
@@ -256,6 +256,7 @@ export function TeacherSubmissionsPage() {
 
         {submissionId ? (
           <TeacherSubmissionPanel
+            key={submissionId}
             submissionId={submissionId}
             onBack={() => navigate('/teacher/submissions')}
           />

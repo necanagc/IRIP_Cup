@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import * as adminApi from '@/api/admin'
 import { queryKeys } from '@/api/queryKeys'
-import { useAuthActions, useAuthState } from '@/app/auth/AuthContext'
+import { useAuthActions, useAuthState } from '@/app/auth/useAuth'
 import { AlertBanner } from '@/shared/components/AlertBanner'
 import { AppShell, type NavTab } from '@/shared/components/AppShell'
 import { extractApiError } from '@/shared/lib/errors'

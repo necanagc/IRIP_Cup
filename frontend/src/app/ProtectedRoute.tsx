@@ -1,6 +1,6 @@
 import { Link, Navigate, Outlet } from 'react-router-dom'
 import type { UserRole } from '@/api/types'
-import { getHomeRouteForRole, useAuthActions, useAuthState } from '@/app/auth/AuthContext'
+import { getHomeRouteForRole, useAuthActions, useAuthState } from '@/app/auth/useAuth'
 import { AppShell } from '@/shared/components/AppShell'
 
 interface ProtectedRouteProps {

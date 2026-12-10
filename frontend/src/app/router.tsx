@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { getHomeRouteForRole, useAuthState } from '@/app/auth/AuthContext'
+import { getHomeRouteForRole, useAuthState } from '@/app/auth/useAuth'
 import { ProtectedRoute } from '@/app/ProtectedRoute'
 import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage'
 import { LoginPage } from '@/pages/LoginPage'

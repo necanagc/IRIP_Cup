@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { getHomeRouteForRole, useAuthActions, useAuthState } from '@/app/auth/AuthContext'
+import { getHomeRouteForRole, useAuthActions, useAuthState } from '@/app/auth/useAuth'
 import { AppShell } from '@/shared/components/AppShell'
 import { extractApiError } from '@/shared/lib/errors'
 
