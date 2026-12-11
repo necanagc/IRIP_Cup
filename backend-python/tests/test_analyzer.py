@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import os
 import unittest
+from unittest import mock
 
 from app.analyzer import Analyzer
 from app.config import Settings
@@ -89,6 +91,34 @@ class AnalyzerTests(unittest.TestCase):
 
         self.assertEqual(response.status, AnalysisStatus.MODEL_UNAVAILABLE)
         self.assertIn("different-version", response.message)
+
+
+class SettingsTests(unittest.TestCase):
+    def test_from_env_uses_dataclass_defaults(self) -> None:
+        with mock.patch.dict(os.environ, {}, clear=True):
+            settings = Settings.from_env()
+
+        self.assertEqual(settings.grpc_host, "0.0.0.0")
+        self.assertEqual(settings.grpc_port, 50051)
+        self.assertEqual(settings.max_text_bytes, 2 * 1024 * 1024)
+        self.assertEqual(settings.max_fragments, 256)
+        self.assertEqual(settings.min_fragment_chars, 80)
+        self.assertEqual(settings.model_version, "baseline-unavailable")
+
+    def test_from_env_applies_overrides(self) -> None:
+        env = {
+            "GRPC_HOST": "127.0.0.1",
+            "GRPC_PORT": "50052",
+            "ML_MAX_TEXT_BYTES": "1024",
+            "ML_MODEL_VERSION": "v2",
+        }
+        with mock.patch.dict(os.environ, env, clear=True):
+            settings = Settings.from_env()
+
+        self.assertEqual(settings.grpc_host, "127.0.0.1")
+        self.assertEqual(settings.grpc_port, 50052)
+        self.assertEqual(settings.max_text_bytes, 1024)
+        self.assertEqual(settings.model_version, "v2")
 
 
 if __name__ == "__main__":

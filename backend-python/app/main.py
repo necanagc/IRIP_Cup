@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import logging
+import signal
+import threading
 
 from .analyzer import Analyzer
 from .config import Settings
@@ -26,6 +28,14 @@ def main() -> None:
         LOGGER.exception("model artifacts unavailable; starting with readiness=false")
 
     server = create_server(Analyzer(settings, runner), settings)
+    stop_event = threading.Event()
+
+    def handle_stop(_signum: int, _frame: object) -> None:
+        stop_event.set()
+
+    signal.signal(signal.SIGTERM, handle_stop)
+    signal.signal(signal.SIGINT, handle_stop)
+
     server.start()
     LOGGER.info(
         "ML gRPC server started on %s:%s (model_ready=%s)",
@@ -33,10 +43,8 @@ def main() -> None:
         settings.grpc_port,
         runner.ready,
     )
-    try:
-        server.wait_for_termination()
-    except KeyboardInterrupt:
-        server.stop(grace=5).wait()
+    stop_event.wait()
+    server.stop(grace=5).wait()
 
 
 if __name__ == "__main__":

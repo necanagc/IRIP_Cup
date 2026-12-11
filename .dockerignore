@@ -1,5 +1,10 @@
 .git
 .DS_Store
+.env
+.env.*
+certs/
+backups/
+deployments/angie/angie.prod.conf
 **/__pycache__
 **/.pytest_cache
 **/.venv
