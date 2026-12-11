@@ -1,8 +1,8 @@
 COMPOSE_PROD := docker compose --env-file .env -f docker-compose.yml -f docker-compose.prod.yml
 
-.PHONY: gen gen-proto gen-proto-py gen-openapi gen-certs tidy seed deploy backup-db ps logs
+.PHONY: gen gen-proto gen-proto-py gen-openapi gen-openapi-ts gen-certs tidy seed deploy backup-db ps logs
 
-gen: gen-proto gen-openapi gen-certs
+gen: gen-proto gen-openapi gen-openapi-ts gen-certs
 
 gen-proto:
 	protoc --proto_path=contracts/proto \
@@ -18,6 +18,9 @@ gen-proto-py:
 
 gen-openapi:
 	oapi-codegen -config contracts/openapi/oapi-codegen.yaml contracts/openapi/openapi.yaml
+
+gen-openapi-ts:
+	cd frontend && npm run gen:api
 
 gen-certs:
 	mkdir -p certs
