@@ -66,6 +66,7 @@ paths:
       tags: [Auth]
       operationId: refreshToken
       summary: Обновление access JWT по refresh cookie
+      description: refresh_token в cookie необязателен на уровне схемы, чтобы при отсутствии cookie вернуть 401, а не 400.
       security:
         - RefreshCookieAuth: []
       parameters:
@@ -167,6 +168,10 @@ paths:
       tags: [DraftChecks]
       operationId: createDraftCheck
       summary: Запуск черновой проверки .docx (ГОСТ, ИИ или оба модуля)
+      description: >
+        gost_only выполняется синхронно без Redis (expires_at = null, без ai_report).
+        ai_only и gost_and_ai пишут результат в Redis с TTL 15 мин; при недоступном Redis
+        возвращается 200 с ai_report.status = unavailable и expires_at = null.
       x-roles: [student]
       requestBody:
         required: true
@@ -228,6 +233,7 @@ paths:
       tags: [Submissions]
       operationId: listStudentSubmissions
       summary: Список всех студентов и статусов сдачи для преподавателя
+      description: 'Сортировка: student_group_name ASC, student_display_name ASC.'
       x-roles: [teacher]
       parameters:
         - name: group_name
@@ -355,12 +361,13 @@ paths:
           description: OK
           headers:
             Content-Disposition:
+              description: attachment; filename=... (RFC 5987)
               schema:
                 type: string
-            Content-Length:
+            Cache-Control:
+              description: private, no-store
               schema:
-                type: integer
-                format: int64
+                type: string
           content:
             application/vnd.openxmlformats-officedocument.wordprocessingml.document:
               schema:
@@ -384,6 +391,7 @@ paths:
       tags: [Submissions]
       operationId: addSubmissionComment
       summary: Комментарий преподавателя (переводит работу в статус оцененной)
+      description: При расхождении submission_uploaded_at с submissions.uploaded_at возвращает 409 (VERSION_CONFLICT).
       x-roles: [teacher]
       parameters:
         - $ref: '#/components/parameters/SubmissionIdParam'
@@ -421,6 +429,7 @@ paths:
       tags: [Admin]
       operationId: getAdminDashboardStats
       summary: Сводная статистика сдачи работ в целом и по группам
+      description: 'Сортировка groups: group_name ASC. При пустой выборке проценты равны null.'
       x-roles: [admin]
       responses:
         '200':
@@ -526,6 +535,24 @@ components:
           type: string
           enum: [ok]
 
+    ErrorCode:
+      type: string
+      enum:
+        - BAD_REQUEST
+        - VALIDATION_ERROR
+        - INVALID_FILE_FORMAT
+        - INVALID_DOCX
+        - PAYLOAD_TOO_LARGE
+        - UNAUTHORIZED
+        - INVALID_CREDENTIALS
+        - REFRESH_TOKEN_INVALID
+        - FORBIDDEN
+        - DEADLINE_PASSED
+        - NOT_FOUND
+        - VERSION_CONFLICT
+        - INTERNAL_ERROR
+        - SERVICE_UNAVAILABLE
+
     ErrorResponse:
       type: object
       required:
@@ -533,7 +560,7 @@ components:
         - message
       properties:
         code:
-          type: string
+          $ref: '#/components/schemas/ErrorCode'
         message:
           type: string
         details:
@@ -584,7 +611,6 @@ components:
           type: string
         group_name:
           type: string
-          nullable: true
 
     LoginRequest:
       type: object
@@ -596,13 +622,13 @@ components:
           type: string
           minLength: 1
           maxLength: 128
-          pattern: '.*\S.*'
+          pattern: '\S'
         password:
           type: string
           format: password
           minLength: 1
           maxLength: 256
-          pattern: '.*\S.*'
+          pattern: '\S'
 
     AuthTokenResponse:
       type: object
@@ -757,6 +783,7 @@ components:
 
     MlStatus:
       type: string
+      description: OK -> done; INSUFFICIENT_TEXT, INVALID_ARGUMENT, INTERNAL -> failed; MODEL_UNAVAILABLE или сбой gRPC/Redis -> unavailable.
       enum: [queued, done, failed, unavailable]
 
     AiBand:
@@ -785,7 +812,7 @@ components:
           type: string
         ai_probability:
           type: number
-          format: float
+          format: double
           minimum: 0
           maximum: 1
 
@@ -800,10 +827,11 @@ components:
           $ref: '#/components/schemas/MlStatus'
         ai_probability_score:
           type: number
-          format: float
+          format: double
           minimum: 0
           maximum: 1
           nullable: true
+          description: Округляется до 4 знаков; только при status = done
         band:
           $ref: '#/components/schemas/AiBand'
         confidence:
@@ -905,10 +933,11 @@ components:
           type: string
           minLength: 1
           maxLength: 5000
-          pattern: '.*\S.*'
+          pattern: '\S'
         submission_uploaded_at:
           type: string
           format: date-time
+          description: Значение из SubmissionDetail.uploaded_at без изменений (UTC, точность до мс)
 
     SubmissionDetail:
       type: object
@@ -950,6 +979,7 @@ components:
         uploaded_at:
           type: string
           format: date-time
+          description: Токен версии сдачи (UTC, точность до мс)
         created_at:
           type: string
           format: date-time
@@ -962,6 +992,7 @@ components:
           $ref: '#/components/schemas/AiReport'
         comments:
           type: array
+          description: created_at ASC
           items:
             $ref: '#/components/schemas/TeacherComment'
 
@@ -985,7 +1016,6 @@ components:
           type: string
         student_group_name:
           type: string
-          nullable: true
         display_status:
           $ref: '#/components/schemas/DisplaySubmissionStatus'
         submission_id:
@@ -1010,7 +1040,7 @@ components:
           $ref: '#/components/schemas/MlStatus'
         ai_probability_score:
           type: number
-          format: float
+          format: double
           minimum: 0
           maximum: 1
           nullable: true
@@ -1057,19 +1087,19 @@ components:
           minimum: 0
         submitted_percent:
           type: number
-          format: float
+          format: double
           minimum: 0
           maximum: 100
           nullable: true
         gost_passed_percent:
           type: number
-          format: float
+          format: double
           minimum: 0
           maximum: 100
           nullable: true
         average_ai_percent:
           type: number
-          format: float
+          format: double
           minimum: 0
           maximum: 100
           nullable: true

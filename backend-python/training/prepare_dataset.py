@@ -1,11 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare Ru-hard-detection-dataset JSON files for model training.
-
-The script uses only the Python standard library so that dataset inspection
-works before the runtime dependencies are installed. Input JSON files can be
-placed anywhere below ``--raw-dir``. The original, generated and paraphrased
-records sharing a source id are kept in one split to prevent source leakage.
-"""
+"""Prepare Ru-hard-detection-dataset JSON files for training."""
 
 from __future__ import annotations
 
@@ -90,9 +84,7 @@ def parse_examples(raw_dir: Path) -> tuple[list[Example], Counter[str]]:
         raw_id = str(record.get("id", "")).strip()
         dataset = str(record.get("dataset", "")).strip() or path.parent.name
         genre = infer_genre(path)
-        # id is shared by original/generated/paraphrased variants. Keeping
-        # this group together prevents the model from seeing the same source
-        # document in both train and test.
+        # Keep variants of the same source in one split to avoid leakage.
         group_id = f"{genre}:{dataset}:{raw_id or sha256_text(text)[:16]}"
         text_hash = sha256_text(text)
         examples.append(
@@ -141,13 +133,6 @@ def simhash(value: str) -> int:
 def near_deduplicate(
     examples: list[Example], stats: Counter[str], threshold: float = 0.98
 ) -> list[Example]:
-    """Remove only near-identical texts using indexed 5-word shingles.
-
-    SimHash bands narrow the candidate set; Jaccard is then calculated on the
-    actual shingles. The high default threshold avoids removing texts that
-    merely discuss the same topic.
-    """
-
     kept: list[Example] = []
     kept_shingles: list[set[str]] = []
     bands: dict[tuple[int, int], list[int]] = defaultdict(list)
@@ -200,8 +185,6 @@ def split_by_group(
     }
     result: dict[str, list[Example]] = {name: [] for name in targets}
     counts = {name: 0 for name in targets}
-    # Assign each source group to the split furthest below its target. This
-    # keeps source groups intact while producing approximately requested sizes.
     for _, items in group_items:
         split = min(
             targets,

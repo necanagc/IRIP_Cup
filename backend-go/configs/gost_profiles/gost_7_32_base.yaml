@@ -1,0 +1,874 @@
+# Базовый эталон проверки оформления отчётов по ГОСТ 7.32-2017
+# (с вузовской адаптацией: кегль основного текста строго 14 пт, поддержка листингов,
+# отсутствие реферата фиксируется как warning).
+#
+# Соглашения схемы:
+# - Единицы измерения всегда указаны в имени ключа: _mm, _cm, _pt, _chars, _count.
+# - severity принимает значения из OpenAPI-контракта: "error" | "warning".
+# - Все числовые проверки размеров используют tolerance_* из-за округлений twips в .docx XML.
+
+code: "GOST_7_32_2017"
+name: "Стандарт ГОСТ 7.32-2017"
+department: "ОБЩИЙ"
+standard: "ГОСТ 7.32-2017"
+schema_version: 1
+
+# ==============================================================================
+# 1. ПАРАМЕТРЫ СТРАНИЦЫ И НУМЕРАЦИЯ
+# ==============================================================================
+page:
+  format:
+    rule_code: "PAGE_FORMAT"
+    gost_ref: "6.1.1"
+    enabled: true
+    severity: "error"
+    expected: "A4"
+    width_mm: 210.0
+    height_mm: 297.0
+    tolerance_mm: 2.0
+    allow_a3_for_large_elements: true
+    allow_landscape_for_wide_elements: true
+
+  margins:
+    rule_code: "PAGE_MARGINS"
+    gost_ref: "6.1.1"
+    enabled: true
+    severity: "error"
+    left_mm: 30.0
+    right_mm: 15.0
+    top_mm: 20.0
+    bottom_mm: 20.0
+    tolerance_mm: 0.5
+
+  numbering:
+    rule_code: "PAGE_NUMBERING"
+    gost_ref: "6.3.1, 6.3.2"
+    enabled: true
+    severity: "error"
+    position: "bottom_center" # bottom_center | bottom_right | top_center | top_right
+    style: "arabic"
+    forbid_trailing_dot: true
+    suppress_on_title_page: true
+    start_visible_page: 2
+    typography:
+      rule_code: "PAGE_NUMBERING_TYPOGRAPHY"
+      gost_ref: "6.1.1, 6.3.1"
+      enabled: true
+      severity: "warning"
+      allowed_font_families: ["Times New Roman"]
+      font_size_min_pt: 12.0
+      font_size_max_pt: 14.0
+      font_size_tolerance_pt: 0.5
+      allowed_color_hex: ["000000", "auto"]
+
+# ==============================================================================
+# 2. ОСНОВНОЙ ТЕКСТ
+# ==============================================================================
+body_text:
+  # Зоны документа, к которым правила основного текста НЕ применяются
+  # (для них действуют собственные секции ниже).
+  ignore_zones:
+    - "title_page"
+    - "executors"
+    - "abstract_keywords"
+    - "toc"
+    - "terms_and_abbreviations"
+    - "headings"
+    - "figures"
+    - "tables"
+    - "listings"
+    - "captions"
+    - "formulas"
+    - "lists"
+    - "references"
+
+  font_family:
+    rule_code: "BODY_FONT_FAMILY"
+    gost_ref: "6.1.1"
+    enabled: true
+    severity: "error" # по чистому ГОСТ 6.1.1 TNR рекомендуемый; для мягкого режима можно сменить на warning
+    allowed: ["Times New Roman"]
+
+  font_size:
+    rule_code: "BODY_FONT_SIZE"
+    gost_ref: "6.1.1"
+    enabled: true
+    severity: "error"
+    min_pt: 14.0 # строго 14 пт; в другом профиле можно расширить до 12.0..14.0
+    max_pt: 14.0
+    tolerance_pt: 0.5
+
+  font_color:
+    rule_code: "BODY_FONT_COLOR"
+    gost_ref: "6.1.1"
+    enabled: true
+    severity: "error"
+    allowed_hex: ["000000", "auto"]
+
+  line_spacing:
+    rule_code: "BODY_LINE_SPACING"
+    gost_ref: "6.1.1"
+    enabled: true
+    severity: "error"
+    expected: 1.5
+    tolerance: 0.05
+
+  alignment:
+    rule_code: "BODY_ALIGNMENT"
+    gost_ref: "6.1.1"
+    enabled: true
+    severity: "warning" # в ГОСТ 7.32 явно не зафиксировано, но стандартно требуется по ширине
+    allowed: ["justify"]
+
+  first_line_indent:
+    rule_code: "BODY_FIRST_LINE_INDENT"
+    gost_ref: "6.1.1"
+    enabled: true
+    severity: "error"
+    expected_cm: 1.25
+    tolerance_cm: 0.05
+
+  side_indents:
+    rule_code: "BODY_SIDE_INDENTS"
+    gost_ref: "6.1.1"
+    enabled: true
+    severity: "error"
+    left_cm: 0.0
+    right_cm: 0.0
+    tolerance_cm: 0.05
+
+  paragraph_spacing:
+    rule_code: "BODY_PARAGRAPH_SPACING"
+    gost_ref: "6.1.1"
+    enabled: true
+    severity: "error"
+    before_pt: 0.0
+    after_pt: 0.0
+    tolerance_pt: 0.5
+
+  bold_in_body:
+    rule_code: "BODY_BOLD_FORBIDDEN"
+    gost_ref: "6.1.1"
+    enabled: true
+    severity: "warning"
+
+  italic_in_body:
+    rule_code: "BODY_ITALIC_CHECK"
+    gost_ref: "6.1.1"
+    enabled: true
+    severity: "warning" # допускается для латыни и терминов (in vivo, in vitro и др.)
+
+  underline_in_body:
+    rule_code: "BODY_UNDERLINE_FORBIDDEN"
+    gost_ref: "6.1.1"
+    enabled: true
+    severity: "error"
+
+  empty_paragraphs:
+    rule_code: "BODY_EXCESSIVE_EMPTY_PARAGRAPHS"
+    gost_ref: "6.1.1"
+    enabled: true
+    severity: "warning"
+    max_consecutive: 1
+
+# ==============================================================================
+# 3. СТРУКТУРА ОТЧЁТА
+# ==============================================================================
+structure:
+  # presence:
+  # - "required"    -> отсутствие выдаёт error (или missing_severity)
+  # - "recommended" -> отсутствие выдаёт warning (missing_severity: "warning")
+  # - "optional"    -> при отсутствии молчим; если присутствует, проверяем стиль и порядок
+  elements:
+    - key: "title_page"
+      rule_code: "STRUCTURE_MISSING_TITLE_PAGE"
+      title: "ТИТУЛЬНЫЙ ЛИСТ"
+      gost_ref: "4, 5.1"
+      presence: "required"
+      missing_severity: "error"
+      has_heading: false
+
+    - key: "executors"
+      rule_code: "STRUCTURE_MISSING_EXECUTORS"
+      title: "СПИСОК ИСПОЛНИТЕЛЕЙ"
+      gost_ref: "4, 5.2.2"
+      presence: "optional" # не оформляется при одном исполнителе (п. 5.2.2)
+      missing_severity: "none"
+      has_heading: true
+
+    - key: "abstract"
+      rule_code: "STRUCTURE_MISSING_ABSTRACT"
+      title: "РЕФЕРАТ"
+      gost_ref: "4, 5.3"
+      presence: "recommended"
+      missing_severity: "warning"
+      has_heading: true
+
+    - key: "toc"
+      rule_code: "STRUCTURE_MISSING_TOC"
+      title: "СОДЕРЖАНИЕ"
+      gost_ref: "4, 5.4"
+      presence: "required"
+      missing_severity: "error"
+      has_heading: true
+      optional_if_chars_under: 18000 # ориентир <= 10 страниц (п. 5.4.3)
+
+    - key: "terms"
+      rule_code: "STRUCTURE_MISSING_TERMS"
+      title: "ТЕРМИНЫ И ОПРЕДЕЛЕНИЯ"
+      gost_ref: "4, 5.5"
+      presence: "optional"
+      missing_severity: "none"
+      has_heading: true
+      intro_phrase: "В настоящем отчете о НИР применяют следующие термины с соответствующими определениями"
+
+    - key: "abbreviations"
+      rule_code: "STRUCTURE_MISSING_ABBREVIATIONS"
+      title: "ПЕРЕЧЕНЬ СОКРАЩЕНИЙ И ОБОЗНАЧЕНИЙ"
+      aliases:
+        - "ОПРЕДЕЛЕНИЯ, ОБОЗНАЧЕНИЯ И СОКРАЩЕНИЯ"
+      gost_ref: "4, 5.6"
+      presence: "optional"
+      missing_severity: "none"
+      has_heading: true
+      intro_phrase: "В настоящем отчете о НИР применяют следующие сокращения и обозначения"
+
+    - key: "introduction"
+      rule_code: "STRUCTURE_MISSING_INTRODUCTION"
+      title: "ВВЕДЕНИЕ"
+      gost_ref: "4, 5.7"
+      presence: "required"
+      missing_severity: "error"
+      has_heading: true
+
+    - key: "main_body"
+      rule_code: "STRUCTURE_MISSING_MAIN_BODY"
+      title: "ОСНОВНАЯ ЧАСТЬ"
+      gost_ref: "4, 5.8"
+      presence: "required"
+      missing_severity: "error"
+      has_heading: false # проверяется наличие хотя бы одного нумерованного раздела
+
+    - key: "conclusion"
+      rule_code: "STRUCTURE_MISSING_CONCLUSION"
+      title: "ЗАКЛЮЧЕНИЕ"
+      gost_ref: "4, 5.9"
+      presence: "required"
+      missing_severity: "error"
+      has_heading: true
+
+    - key: "references"
+      rule_code: "STRUCTURE_MISSING_REFERENCES"
+      title: "СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ"
+      common_wrong_titles:
+        - "СПИСОК ЛИТЕРАТУРЫ"
+        - "БИБЛИОГРАФИЧЕСКИЙ СПИСОК"
+        - "ИСПОЛЬЗОВАННАЯ ЛИТЕРАТУРА"
+        - "ЛИТЕРАТУРА"
+      gost_ref: "4, 5.10"
+      presence: "required"
+      missing_severity: "error"
+      has_heading: true
+
+    - key: "appendices"
+      rule_code: "STRUCTURE_MISSING_APPENDICES"
+      title: "ПРИЛОЖЕНИЕ"
+      gost_ref: "4, 5.11"
+      presence: "optional"
+      missing_severity: "none"
+      has_heading: true
+
+  order:
+    rule_code: "STRUCTURE_ORDER"
+    gost_ref: "4"
+    enabled: true
+    severity: "error"
+
+  # Проверяется, только если раздел «РЕФЕРАТ» присутствует в документе
+  abstract_content:
+    keywords:
+      rule_code: "ABSTRACT_KEYWORDS"
+      gost_ref: "5.3.2.1, 6.12.2"
+      enabled: true
+      severity: "warning"
+      min_count: 5
+      max_count: 15
+      uppercase: true
+      separator: ","
+      first_line_indent_cm: 0.0
+      first_line_indent_tolerance_cm: 0.05
+      forbid_trailing_dot: true
+    text_length:
+      rule_code: "ABSTRACT_LENGTH"
+      gost_ref: "5.3.2.2"
+      enabled: true
+      severity: "warning"
+      optimal_chars: 850
+      max_chars: 2500
+
+# ==============================================================================
+# 4. ЗАГОЛОВКИ (СТРУКТУРНЫХ ЭЛЕМЕНТОВ И РАЗДЕЛОВ)
+# ==============================================================================
+headings:
+  structural:
+    style:
+      rule_code: "HEADING_STRUCTURAL_STYLE"
+      gost_ref: "6.1.1, 6.2.1"
+      enabled: true
+      severity: "error"
+      allowed_font_families: ["Times New Roman"]
+      font_size_min_pt: 14.0
+      font_size_max_pt: 14.0
+      font_size_tolerance_pt: 0.5
+      allowed_color_hex: ["000000", "auto"]
+      bold: true
+      italic: false
+      forbid_underline: true
+      uppercase: true
+      alignment: "center"
+      first_line_indent_cm: 0.0
+      first_line_indent_tolerance_cm: 0.05
+      forbid_trailing_dot: true
+
+    new_page:
+      rule_code: "HEADING_STRUCTURAL_NEW_PAGE"
+      gost_ref: "6.2.1"
+      enabled: true
+      severity: "error"
+
+  sections:
+    style:
+      rule_code: "HEADING_SECTION_STYLE"
+      gost_ref: "6.1.1, 6.2.3"
+      enabled: true
+      severity: "error"
+      allowed_font_families: ["Times New Roman"]
+      font_size_min_pt: 14.0
+      font_size_max_pt: 14.0
+      font_size_tolerance_pt: 0.5
+      allowed_color_hex: ["000000", "auto"]
+      bold: true
+      italic: false
+      forbid_underline: true
+      require_first_char_uppercase: true
+      forbid_all_caps: true
+      allowed_alignments: ["left", "justify"]
+      first_line_indent_cm: 1.25
+      first_line_indent_tolerance_cm: 0.05
+      forbid_trailing_dot: true
+      forbid_dot_after_number: true
+
+    numbering:
+      rule_code: "HEADING_SECTION_NUMBERING"
+      gost_ref: "6.4.1, 6.4.2, 6.4.5"
+      enabled: true
+      severity: "error"
+      max_depth: 4 # раздел -> подраздел -> пункт -> подпункт (4.2.1.1)
+      require_sequential: true
+
+    level1_new_page:
+      rule_code: "HEADING_LEVEL1_NEW_PAGE"
+      gost_ref: "6.2.1"
+      enabled: true
+      severity: "error"
+
+    single_subsection:
+      rule_code: "HEADING_SINGLE_SUBSECTION"
+      gost_ref: "6.4.3"
+      enabled: true
+      severity: "warning"
+
+    keep_with_next:
+      rule_code: "HEADING_KEEP_WITH_NEXT"
+      gost_ref: "6.2"
+      enabled: true
+      severity: "warning"
+
+    no_hyphenation:
+      rule_code: "HEADING_NO_HYPHENATION"
+      gost_ref: "6.2.4"
+      enabled: true
+      severity: "warning"
+
+# ==============================================================================
+# 5. СОДЕРЖАНИЕ (ОГЛАВЛЕНИЕ)
+# ==============================================================================
+toc:
+  auto_field:
+    rule_code: "TOC_AUTO_FIELD"
+    gost_ref: "5.4, 6.13"
+    enabled: true
+    severity: "warning"
+    prefer_word_toc_field: true
+
+  formatting:
+    rule_code: "TOC_FORMAT"
+    gost_ref: "6.1.1, 6.13"
+    enabled: true
+    severity: "error"
+    alignment: "left"
+    require_right_tab_with_dot_leader: true
+    require_page_number: true
+    allowed_font_families: ["Times New Roman"]
+    font_size_min_pt: 14.0
+    font_size_max_pt: 14.0
+    font_size_tolerance_pt: 0.5
+    allowed_color_hex: ["000000", "auto"]
+    line_spacing_min: 1.0
+    line_spacing_max: 1.5
+    line_spacing_tolerance: 0.05
+    bold: false
+    forbid_underline: true
+
+  completeness:
+    rule_code: "TOC_COMPLETENESS"
+    gost_ref: "5.4.1, 6.17.7"
+    enabled: true
+    severity: "error"
+    must_include_structural_after_toc: true
+    must_include_sections: true
+    must_include_appendices: true
+    forbid_self_and_title: true
+
+# ==============================================================================
+# 6. РИСУНКИ И ИХ ПОДПИСИ
+# ==============================================================================
+figures:
+  object_style:
+    rule_code: "FIGURE_OBJECT_STYLE"
+    gost_ref: "6.5.1, 6.5.7"
+    enabled: true
+    severity: "error"
+    alignment: "center"
+    first_line_indent_cm: 0.0
+    first_line_indent_tolerance_cm: 0.05
+    require_caption: true
+
+  caption_style:
+    rule_code: "FIGURE_CAPTION_STYLE"
+    gost_ref: "6.5.7, 6.5.8"
+    enabled: true
+    severity: "error"
+    position: "below"
+    alignment: "center"
+    first_line_indent_cm: 0.0
+    first_line_indent_tolerance_cm: 0.05
+    allowed_font_families: ["Times New Roman"]
+    font_size_min_pt: 14.0
+    font_size_max_pt: 14.0
+    font_size_tolerance_pt: 0.5
+    allowed_color_hex: ["000000", "auto"]
+    bold: false
+    italic: false
+    forbid_underline: true
+    prefix: "Рисунок"
+    forbidden_prefixes: ["Рис.", "Рис", "рис.", "рис"]
+    allowed_dashes: ["—", "–", "-"]
+    require_title: true
+    require_title_capitalized: true
+    forbid_trailing_dot: true
+    forbid_hyphenation: true
+
+  numbering:
+    rule_code: "FIGURE_NUMBERING"
+    gost_ref: "6.5.4, 6.5.5, 6.5.6"
+    enabled: true
+    severity: "error"
+    allowed_modes: ["continuous", "per_section"] # "Рисунок 1" или "Рисунок 2.1"
+    require_consistent_mode: true
+    require_sequential: true
+    appendix_prefix_letter: true # "Рисунок А.1"
+
+# ==============================================================================
+# 7. ТАБЛИЦЫ И ИХ ПОДПИСИ
+# ==============================================================================
+tables:
+  detection:
+    ignore_borderless_layout_tables: true # не путать вёрстку титульника/формул с таблицами данных
+    ignore_zones: ["title_page", "formulas", "listings"]
+
+  caption_style:
+    rule_code: "TABLE_CAPTION_STYLE"
+    gost_ref: "6.6.3"
+    enabled: true
+    severity: "error"
+    require_caption: true
+    position: "above"
+    alignment: "left"
+    first_line_indent_cm: 0.0
+    first_line_indent_tolerance_cm: 0.05
+    allowed_font_families: ["Times New Roman"]
+    font_size_min_pt: 14.0
+    font_size_max_pt: 14.0
+    font_size_tolerance_pt: 0.5
+    allowed_color_hex: ["000000", "auto"]
+    bold: false
+    italic: false
+    forbid_underline: true
+    prefix: "Таблица"
+    forbidden_prefixes: ["Табл.", "Табл", "табл.", "табл"]
+    allowed_dashes: ["—", "–", "-"]
+    require_title: true
+    require_title_capitalized: true
+    forbid_trailing_dot: true
+
+  numbering:
+    rule_code: "TABLE_NUMBERING"
+    gost_ref: "6.6.4"
+    enabled: true
+    severity: "error"
+    allowed_modes: ["continuous", "per_section"] # "Таблица 1" или "Таблица 2.3"
+    require_consistent_mode: true
+    require_sequential: true
+    appendix_prefix_letter: true # "Таблица А.1"
+
+  borders:
+    rule_code: "TABLE_BORDERS"
+    gost_ref: "6.6.6"
+    enabled: true
+    severity: "error"
+    require_outer_borders: true
+    forbid_diagonal_borders: true
+
+  cell_typography:
+    rule_code: "TABLE_CELL_TYPOGRAPHY"
+    gost_ref: "6.6.5, 6.6.7"
+    enabled: true
+    severity: "warning"
+    allowed_font_families: ["Times New Roman"]
+    font_size_min_pt: 10.0 # п. 6.6.7 допускает шрифт меньше основного
+    font_size_max_pt: 14.0
+    font_size_tolerance_pt: 0.5
+    allowed_color_hex: ["000000", "auto"]
+    line_spacing_min: 1.0
+    line_spacing_max: 1.5
+    line_spacing_tolerance: 0.05
+    first_line_indent_cm: 0.0
+    first_line_indent_tolerance_cm: 0.05
+    header_alignment: "center"
+    forbid_trailing_dot_in_headers: true
+
+  repeat_header:
+    rule_code: "TABLE_REPEAT_HEADER"
+    gost_ref: "6.6.3"
+    enabled: true
+    severity: "warning"
+    min_rows_to_check: 10
+
+# ==============================================================================
+# 8. ЛИСТИНГИ И ИХ ПОДПИСИ
+# Примечание: ГОСТ 7.32-2017 не выделяет «Листинг» отдельно (код оформляют как
+# иллюстрацию или приложение). Секция добавлена как расширение для ИТ-работ.
+# ==============================================================================
+listings:
+  caption_style:
+    rule_code: "LISTING_CAPTION_STYLE"
+    gost_ref: "ВУЗ (расширение ГОСТ 7.32)"
+    enabled: true
+    severity: "error"
+    require_caption: true
+    position: "above" # "above" | "below"
+    alignment: "left"
+    first_line_indent_cm: 0.0
+    first_line_indent_tolerance_cm: 0.05
+    allowed_font_families: ["Times New Roman"]
+    font_size_min_pt: 14.0
+    font_size_max_pt: 14.0
+    font_size_tolerance_pt: 0.5
+    allowed_color_hex: ["000000", "auto"]
+    bold: false
+    italic: false
+    forbid_underline: true
+    prefix: "Листинг"
+    forbidden_prefixes: ["Лист.", "Лист", "лист.", "лист"]
+    allowed_dashes: ["—", "–", "-"]
+    require_title: true
+    require_title_capitalized: true
+    forbid_trailing_dot: true
+
+  numbering:
+    rule_code: "LISTING_NUMBERING"
+    gost_ref: "ВУЗ (расширение ГОСТ 7.32)"
+    enabled: true
+    severity: "error"
+    allowed_modes: ["continuous", "per_section"] # "Листинг 1" или "Листинг 2.1"
+    require_consistent_mode: true
+    require_sequential: true
+    appendix_prefix_letter: true # "Листинг А.1"
+
+  code_style:
+    rule_code: "LISTING_CODE_STYLE"
+    gost_ref: "6.1.1, ВУЗ"
+    enabled: true
+    severity: "warning"
+    allowed_font_families:
+      - "Courier New"
+      - "Consolas"
+      - "DejaVu Sans Mono"
+      - "Liberation Mono"
+    font_size_min_pt: 9.0
+    font_size_max_pt: 12.0
+    font_size_tolerance_pt: 0.5
+    line_spacing_expected: 1.0
+    line_spacing_tolerance: 0.1
+    alignment: "left"
+    first_line_indent_cm: 0.0
+    first_line_indent_tolerance_cm: 0.05
+    allowed_color_hex: ["000000", "auto"] # ловит цветную подсветку синтаксиса из IDE
+
+# ==============================================================================
+# 9. ФОРМУЛЫ И УРАВНЕНИЯ
+# ==============================================================================
+formulas:
+  style:
+    rule_code: "FORMULA_STYLE"
+    gost_ref: "6.8.1, 6.8.2, 6.8.3, 6.8.5"
+    enabled: true
+    severity: "warning"
+    alignment: "center"
+    numbering_in_parentheses: true # (1) или (3.1)
+    allowed_modes: ["continuous", "per_section"]
+    appendix_prefix_letter: true # (А.1)
+    explanation_keyword: "где"
+    forbid_colon_after_where: true
+
+# ==============================================================================
+# 10. СПИСКИ И ПЕРЕЧИСЛЕНИЯ
+# ==============================================================================
+lists:
+  markers:
+    rule_code: "LIST_MARKERS"
+    gost_ref: "6.4.6"
+    enabled: true
+    severity: "error"
+    allowed_unordered: ["-", "–", "—"]
+    allowed_ordered_patterns:
+      - "cyrillic_letter_paren" # а), б), в)
+      - "arabic_digit_paren"    # 1), 2), 3)
+    forbidden_cyrillic_letters: ["е", "з", "й", "о", "ч", "ъ", "ы", "ь"]
+    forbidden_markers: ["•", "●", "○", "▪", "▫", "■", "□", "*", "✓", "➢", "➤"]
+    forbid_arabic_dot_in_body_lists: true # запрещает «1.» внутри обычных перечислений
+
+  indent:
+    rule_code: "LIST_INDENT"
+    gost_ref: "6.4.6"
+    enabled: true
+    severity: "error"
+    first_line_indent_cm: 1.25 # визуальная позиция маркера (с учётом left - hanging в Word)
+    tolerance_cm: 0.1
+
+  typography:
+    rule_code: "LIST_TYPOGRAPHY"
+    gost_ref: "6.1.1, 6.4.6"
+    enabled: true
+    severity: "error"
+    allowed_font_families: ["Times New Roman"]
+    font_size_min_pt: 14.0
+    font_size_max_pt: 14.0
+    font_size_tolerance_pt: 0.5
+    allowed_color_hex: ["000000", "auto"]
+    line_spacing_expected: 1.5
+    line_spacing_tolerance: 0.05
+
+  punctuation:
+    rule_code: "LIST_PUNCTUATION"
+    gost_ref: "6.4.6"
+    enabled: true
+    severity: "warning"
+    require_colon_before_list: true
+    allowed_item_endings: [",", ";"]
+    require_period_on_last_item: true
+
+# ==============================================================================
+# 11. БИБЛИОГРАФИЧЕСКИЙ СПИСОК
+# ==============================================================================
+bibliography:
+  numbering:
+    rule_code: "BIB_NUMBERING"
+    gost_ref: "6.16"
+    enabled: true
+    severity: "error"
+    style: "arabic_dot" # 1. ... (арабские цифры с точкой)
+    require_sequential: true
+    first_line_indent_cm: 1.25
+    first_line_indent_tolerance_cm: 0.05
+    min_count: 1
+
+  typography:
+    rule_code: "BIB_TYPOGRAPHY"
+    gost_ref: "6.1.1, 6.16"
+    enabled: true
+    severity: "error"
+    allowed_font_families: ["Times New Roman"]
+    font_size_min_pt: 14.0
+    font_size_max_pt: 14.0
+    font_size_tolerance_pt: 0.5
+    allowed_color_hex: ["000000", "auto"]
+    line_spacing_expected: 1.5
+    line_spacing_tolerance: 0.05
+
+  bare_url:
+    rule_code: "BIB_BARE_URL"
+    gost_ref: "5.10.1, Приложение Е"
+    enabled: true
+    severity: "error" # запрещает запись, состоящую только из голой ссылки без описания
+
+  entry_format:
+    rule_code: "BIB_ENTRY_FORMAT"
+    gost_ref: "5.10.1, Приложение Е"
+    enabled: true
+    severity: "warning"
+    require_trailing_dot: true
+    electronic_require_url_prefix: true  # наличие «URL:» при http/https
+    electronic_require_access_date: true # наличие «дата обращения»
+
+  ordering:
+    rule_code: "BIB_ORDERING"
+    gost_ref: "6.16"
+    enabled: true
+    severity: "warning"
+    mode: "appearance" # "appearance" (по порядку упоминания) | "alphabetical"
+
+# ==============================================================================
+# 12. ПРИЛОЖЕНИЯ
+# ==============================================================================
+appendices:
+  format:
+    rule_code: "APPENDIX_FORMAT"
+    gost_ref: "6.17.3, 6.17.4"
+    enabled: true
+    severity: "error"
+    prefix: "ПРИЛОЖЕНИЕ"
+    start_new_page: true
+    alignment: "center"
+    allowed_font_families: ["Times New Roman"]
+    font_size_min_pt: 14.0
+    font_size_max_pt: 14.0
+    font_size_tolerance_pt: 0.5
+    allowed_color_hex: ["000000", "auto"]
+    title_bold: true
+    title_first_char_uppercase: true
+    forbid_trailing_dot: true
+    forbidden_cyrillic_letters: ["Ё", "З", "Й", "О", "Ч", "Ъ", "Ы", "Ь"]
+    forbidden_latin_letters: ["I", "O"]
+    require_sequential: true
+
+# ==============================================================================
+# 13. ССЫЛКИ И ПЕРЕКРЁСТНЫЕ ССЫЛКИ
+# ==============================================================================
+cross_references:
+  figures:
+    rule_code: "XREF_FIGURES"
+    gost_ref: "6.5.1"
+    enabled: true
+    severity: "error"
+    require_reference_to_every_object: true
+    require_existing_target: true
+    required_keyword_stem: "рисунк"
+    forbidden_abbreviations: ["рис.", "рис"]
+    order_check:
+      rule_code: "XREF_FIGURE_BEFORE_OBJECT"
+      gost_ref: "6.5.1"
+      enabled: true
+      severity: "warning"
+
+  tables:
+    rule_code: "XREF_TABLES"
+    gost_ref: "6.6.2"
+    enabled: true
+    severity: "error"
+    require_reference_to_every_object: true
+    require_existing_target: true
+    required_keyword_stem: "таблиц"
+    forbidden_abbreviations: ["табл.", "табл"]
+    order_check:
+      rule_code: "XREF_TABLE_BEFORE_OBJECT"
+      gost_ref: "6.6.2"
+      enabled: true
+      severity: "warning"
+
+  listings:
+    rule_code: "XREF_LISTINGS"
+    gost_ref: "ВУЗ (расширение ГОСТ 7.32)"
+    enabled: true
+    severity: "error"
+    require_reference_to_every_object: true
+    require_existing_target: true
+    required_keyword_stem: "листинг"
+    forbidden_abbreviations: ["лист.", "лист"]
+    order_check:
+      rule_code: "XREF_LISTING_BEFORE_OBJECT"
+      gost_ref: "ВУЗ (расширение ГОСТ 7.32)"
+      enabled: true
+      severity: "warning"
+
+  formulas:
+    rule_code: "XREF_FORMULAS"
+    gost_ref: "6.8.4"
+    enabled: true
+    severity: "warning"
+    require_parentheses: true
+    require_existing_target: true
+
+  appendices:
+    rule_code: "XREF_APPENDICES"
+    gost_ref: "6.17.2"
+    enabled: true
+    severity: "error"
+    require_reference_to_every_object: true
+    require_existing_target: true
+    required_keyword_stem: "приложени"
+    forbidden_abbreviations: ["прил.", "прил"]
+    order_check:
+      rule_code: "XREF_APPENDIX_ORDER"
+      gost_ref: "6.17.2"
+      enabled: true
+      severity: "warning"
+
+  sections:
+    rule_code: "XREF_SECTIONS"
+    gost_ref: "6.9.2"
+    enabled: true
+    severity: "warning"
+    require_existing_target: true
+
+  citations:
+    rule_code: "XREF_CITATIONS"
+    gost_ref: "5.10.2, 6.9.1"
+    enabled: true
+    severity: "error"
+    bracket_style: "square" # [1], [1, 2], [1–4]
+    forbid_round_brackets: true
+    require_existing_source: true
+    uncited_source:
+      rule_code: "XREF_UNCITED_SOURCE"
+      gost_ref: "5.10.2"
+      enabled: true
+      severity: "warning"
+
+  word_fields:
+    broken_fields:
+      rule_code: "XREF_BROKEN_WORD_FIELD"
+      gost_ref: "6.9"
+      enabled: true
+      severity: "error"
+      check_missing_bookmarks: true
+      error_phrases:
+        - "Ошибка! Источник ссылки не найден"
+        - "Error! Reference source not found"
+        - "Ошибка! Закладка не определена"
+        - "Error! Bookmark not defined"
+
+    hyperlink_style:
+      rule_code: "XREF_HYPERLINK_STYLE"
+      gost_ref: "6.1.1"
+      enabled: true
+      severity: "warning"
+      allowed_color_hex: ["000000", "auto"]
+      forbid_underline: true
+
+    prefer_word_ref_fields:
+      rule_code: "XREF_PREFER_WORD_REF"
+      gost_ref: "ВУЗ"
+      enabled: false # по умолчанию выключено; можно включить в строгом кафедральном профиле
+      severity: "warning"
