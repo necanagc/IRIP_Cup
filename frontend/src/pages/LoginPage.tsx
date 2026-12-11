@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { getHomeRouteForRole, useAuthActions, useAuthState } from '@/app/auth/useAuth'
@@ -15,6 +16,7 @@ export function LoginPage() {
 
   const [loginValue, setLoginValue] = useState('')
   const [passwordValue, setPasswordValue] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
@@ -46,52 +48,61 @@ export function LoginPage() {
   }
 
   return (
-    <AppShell rightHint="Автономный сервис нормоконтроля · РТУ МИРЭА">
-      <div className="mx-auto mt-10 max-w-[420px] rounded-md border border-[#DEE2E6] bg-white p-6 sm:mt-16 sm:p-8">
-        <h1 className="text-[22px] font-bold text-[#212529] text-balance">Вход в систему</h1>
-        <p className="mt-1 text-sm text-[#6C757D] text-pretty">
-          Учебная учётная запись (студент, преподаватель или администратор)
-        </p>
+    <AppShell>
+      <div className="mx-auto mt-10 max-w-[420px] rounded-md border border-sdo-border bg-white p-6 sm:mt-16 sm:p-8">
+        <h1 className="text-[22px] font-bold text-sdo-text text-balance">Вход в систему</h1>
 
         <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor={loginInputId} className="block text-sm font-semibold text-[#212529]">
+            <label htmlFor={loginInputId} className="block text-sm font-semibold text-sdo-text">
               Логин
             </label>
             <input
               id={loginInputId}
               type="text"
               autoComplete="username"
+              maxLength={128}
               required
               value={loginValue}
               onChange={(e) => setLoginValue(e.target.value)}
               aria-invalid={errorMessage ? true : undefined}
               aria-describedby={errorMessage ? errorId : undefined}
-              placeholder="Например, student_01"
-              className="h-10 w-full rounded border border-[#CED4DA] bg-white px-3 text-sm text-[#212529] placeholder:text-[#6C757D] focus:border-[#2B509A] focus:outline-none"
+              placeholder="Введите логин"
+              className="h-10 w-full rounded border border-sdo-input-border bg-white px-3 text-sm text-sdo-text placeholder:text-sdo-muted focus:border-sdo-blue focus:outline-none"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor={passwordInputId} className="block text-sm font-semibold text-[#212529]">
+            <label htmlFor={passwordInputId} className="block text-sm font-semibold text-sdo-text">
               Пароль
             </label>
-            <input
-              id={passwordInputId}
-              type="password"
-              autoComplete="current-password"
-              required
-              value={passwordValue}
-              onChange={(e) => setPasswordValue(e.target.value)}
-              aria-invalid={errorMessage ? true : undefined}
-              aria-describedby={errorMessage ? errorId : undefined}
-              placeholder="••••••••"
-              className="h-10 w-full rounded border border-[#CED4DA] bg-white px-3 text-sm text-[#212529] placeholder:text-[#6C757D] focus:border-[#2B509A] focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                id={passwordInputId}
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                maxLength={256}
+                required
+                value={passwordValue}
+                onChange={(e) => setPasswordValue(e.target.value)}
+                aria-invalid={errorMessage ? true : undefined}
+                aria-describedby={errorMessage ? errorId : undefined}
+                placeholder="••••••••"
+                className="h-10 w-full rounded border border-sdo-input-border bg-white pr-10 pl-3 text-sm text-sdo-text placeholder:text-sdo-muted focus:border-sdo-blue focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-sdo-muted hover:text-sdo-text"
+              >
+                {showPassword ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
+              </button>
+            </div>
           </div>
 
           {errorMessage ? (
-            <p id={errorId} role="alert" className="text-sm font-medium text-[#B91C1C]">
+            <p id={errorId} role="alert" className="text-sm font-medium text-sdo-danger">
               {errorMessage}
             </p>
           ) : null}
@@ -99,19 +110,15 @@ export function LoginPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex h-10 w-full items-center justify-center rounded bg-[#2B509A] px-4 text-sm font-semibold text-white hover:bg-[#1F3D7A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B509A] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-10 w-full items-center justify-center rounded bg-sdo-blue px-4 text-sm font-semibold text-white hover:bg-sdo-blue-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sdo-blue disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? 'Вход…' : 'Войти'}
           </button>
         </form>
 
-        <p className="mt-5 text-xs text-[#6C757D] text-pretty">
-          Проверка ГОСТ 7.32 и ИИ-индикатор работают полностью локально без отправки файлов наружу.
-        </p>
-
         {import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCKS === 'true' ? (
-          <div className="mt-5 border-t border-[#DEE2E6] pt-4">
-            <p className="mb-2 text-[11px] font-semibold uppercase text-[#6C757D]">
+          <div className="mt-5 border-t border-sdo-border pt-4">
+            <p className="mb-2 text-[11px] font-semibold uppercase text-sdo-muted">
               Dev-режим (моки): быстрый вход
             </p>
             <div className="grid grid-cols-3 gap-2">
@@ -130,7 +137,7 @@ export function LoginPage() {
                     setPasswordValue(preset.cred)
                     setErrorMessage(null)
                   }}
-                  className="h-8 rounded border border-[#CED4DA] bg-[#F8F9FA] px-2 text-xs font-medium text-[#212529] hover:bg-[#E9ECEF]"
+                  className="h-8 rounded border border-sdo-input-border bg-sdo-surface px-2 text-xs font-medium text-sdo-text hover:bg-[#E9ECEF]"
                 >
                   {preset.label}
                 </button>

@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Tabs } from '@base-ui/react/tabs'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -13,10 +13,11 @@ import { studentTabs } from '@/pages/student/studentTabs'
 import { AlertBanner } from '@/shared/components/AlertBanner'
 import { AppShell } from '@/shared/components/AppShell'
 import { FileDropzone } from '@/shared/components/FileDropzone'
-import { StatusPill } from '@/shared/components/StatusPill'
-import { ApiRequestError, extractApiError } from '@/shared/lib/errors'
-import { formatAiProbability, formatDateTime } from '@/shared/lib/format'
+import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
 import { cn } from '@/shared/lib/cn'
+import { ApiRequestError, extractApiError } from '@/shared/lib/errors'
+import { formatDateTime } from '@/shared/lib/format'
+import { useQueuePolling } from '@/shared/lib/polling'
 
 const modes: { value: DraftCheckMode; label: string }[] = [
   { value: 'gost_and_ai', label: 'ГОСТ 7.32 + ИИ' },
@@ -27,15 +28,18 @@ const modes: { value: DraftCheckMode; label: string }[] = [
 export function DraftCheckPage() {
   const { user } = useAuthState()
   const { logout } = useAuthActions()
+  const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const checkId = searchParams.get('checkId')
 
-  const [mode, setMode] = useState<DraftCheckMode>('gost_and_ai')
+  const [modeOverride, setModeOverride] = useState<DraftCheckMode | null>(null)
 
   const topicQuery = useQuery({
     queryKey: queryKeys.topic,
     queryFn: topicApi.getTopic,
   })
+
+  const [pollInterval, setPollInterval] = useState<number | false>(2000)
 
   const checkQuery = useQuery({
     queryKey: checkId ? queryKeys.draftCheck(checkId) : ['checks', 'draft', 'none'],
@@ -47,16 +51,24 @@ export function DraftCheckPage() {
       }
       return failureCount < 2
     },
-    refetchInterval: (query) => {
-      const status = query.state.data?.ai_report?.status
-      return status === 'queued' ? 2000 : false
-    },
+    refetchInterval: (query) =>
+      query.state.data?.ai_report?.status === 'queued' ? pollInterval : false,
   })
+
+  const { refetchInterval, isPollingTimedOut, refreshStatus } = useQueuePolling(
+    checkQuery.data?.ai_report?.status,
+    checkQuery.refetch,
+  )
+
+  if (pollInterval !== refetchInterval) {
+    setPollInterval(refetchInterval)
+  }
 
   const uploadMutation = useMutation({
     mutationFn: ({ file, selectedMode }: { file: File; selectedMode: DraftCheckMode }) =>
       checksApi.createDraftCheck(file, selectedMode),
     onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.draftCheck(data.id), data)
       setSearchParams({ checkId: data.id }, { replace: true })
     },
   })
@@ -64,6 +76,7 @@ export function DraftCheckPage() {
   const uploadError = uploadMutation.error ? extractApiError(uploadMutation.error).message : null
   const checkError = checkQuery.error ? extractApiError(checkQuery.error) : null
   const report = checkQuery.data
+  const mode = modeOverride ?? report?.mode ?? 'gost_and_ai'
 
   return (
     <AppShell
@@ -73,19 +86,14 @@ export function DraftCheckPage() {
       onLogout={logout}
     >
       <div className="grid grid-cols-1 gap-7 lg:grid-cols-[1fr_328px]">
-        <div className="space-y-6 rounded-md border border-[#DEE2E6] bg-white p-5 sm:p-7">
-          <div>
-            <h1 className="text-[22px] font-bold text-[#212529] text-balance">
-              Самопроверка черновика
-            </h1>
-            <p className="mt-1 text-sm text-[#6C757D] text-pretty">
-              Безлимитная проверка оформления по ГОСТ 7.32 и признаков ИИ-генерации до отправки преподавателю
-            </p>
-          </div>
+        <div className="space-y-6 rounded-md border border-sdo-border bg-white p-5 sm:p-7">
+          <h1 className="text-[22px] font-bold text-sdo-text text-balance">
+            Самопроверка черновика
+          </h1>
 
           <Tabs.Root
             value={mode}
-            onValueChange={(val) => setMode(val as DraftCheckMode)}
+            onValueChange={(val) => setModeOverride(val as DraftCheckMode)}
           >
             <Tabs.List
               aria-label="Режим проверки черновика"
@@ -96,10 +104,10 @@ export function DraftCheckPage() {
                   key={m.value}
                   value={m.value}
                   className={cn(
-                    'rounded px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#2B509A]',
+                    'rounded px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-sdo-blue',
                     mode === m.value
-                      ? 'bg-white font-semibold text-[#2B509A]'
-                      : 'text-[#6C757D] hover:text-[#212529]',
+                      ? 'bg-white font-semibold text-sdo-blue'
+                      : 'text-sdo-muted hover:text-sdo-text',
                   )}
                 >
                   {m.label}
@@ -109,13 +117,19 @@ export function DraftCheckPage() {
           </Tabs.Root>
 
           <FileDropzone
-            title="Перетащите .docx сюда для проверки"
-            hint="Или выберите файл на компьютере · формат .docx до 25 МБ"
+            title="Загрузите файл .docx для проверки"
+            hint="Файл .docx, до 25 МБ"
             buttonLabel="Выбрать .docx и проверить"
             isLoading={uploadMutation.isPending}
             externalError={uploadError}
             onFileSelected={(file) => uploadMutation.mutate({ file, selectedMode: mode })}
           />
+
+          {checkQuery.isLoading && !report ? (
+            <div className="border-t border-sdo-border pt-6">
+              <LoadingSkeleton lines={4} />
+            </div>
+          ) : null}
 
           {checkError ? (
             <AlertBanner
@@ -133,85 +147,82 @@ export function DraftCheckPage() {
               }
             >
               {checkError.status === 404
-                ? 'Срок хранения черновика (15 минут) истёк. Загрузите файл повторно.'
+                ? 'Срок хранения черновика истёк. Загрузите файл повторно.'
                 : checkError.message}
             </AlertBanner>
           ) : null}
 
           {report ? (
-            <div className="space-y-6 border-t border-[#DEE2E6] pt-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-base font-bold text-[#212529]">
-                    Отчёт: {report.file_name}
-                  </h2>
-                  <p className="text-xs text-[#6C757D] tabular-nums">
-                    Проверено: {formatDateTime(report.created_at)}
-                  </p>
-                </div>
+            <div className="space-y-6 border-t border-sdo-border pt-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+                  <div>
+                    <dt className="text-xs font-medium text-sdo-muted">Файл</dt>
+                    <dd className="font-semibold text-sdo-text">{report.file_name}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-sdo-muted">Проверено</dt>
+                    <dd className="text-sdo-text tabular-nums">{formatDateTime(report.created_at)}</dd>
+                  </div>
+                  {report.expires_at ? (
+                    <div>
+                      <dt className="text-xs font-medium text-sdo-muted">Хранится до</dt>
+                      <dd className="text-sdo-text tabular-nums">{formatDateTime(report.expires_at)}</dd>
+                    </div>
+                  ) : null}
+                </dl>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {report.gost_report ? (
-                    <StatusPill
-                      tone={
-                        report.gost_report.status === 'passed'
-                          ? 'success'
-                          : report.gost_report.status === 'warnings'
-                            ? 'warning'
-                            : 'danger'
-                      }
-                    >
-                      ГОСТ: {report.gost_report.errors_count} ошибок, {report.gost_report.warnings_count} замечаний
-                    </StatusPill>
-                  ) : null}
-                  {report.ai_report ? (
-                    <StatusPill
-                      tone={
-                        report.ai_report.status === 'queued'
-                          ? 'info'
-                          : report.ai_report.band === 'high'
-                            ? 'danger'
-                            : report.ai_report.band === 'review'
-                              ? 'warning'
-                              : 'success'
-                      }
-                    >
-                      {report.ai_report.status === 'queued'
-                        ? 'ИИ: в очереди…'
-                        : `ИИ-индикатор: ${formatAiProbability(report.ai_report.ai_probability_score)}`}
-                    </StatusPill>
-                  ) : null}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setSearchParams({}, { replace: true })}
+                  className="text-xs font-medium text-sdo-muted hover:text-sdo-text hover:underline"
+                >
+                  Очистить
+                </button>
               </div>
 
               {report.gost_report ? <GostReportView report={report.gost_report} /> : null}
-              {report.ai_report ? <AiReportView report={report.ai_report} /> : null}
+              {report.ai_report ? (
+                <AiReportView
+                  report={report.ai_report}
+                  isPollingTimedOut={isPollingTimedOut}
+                  onRefreshStatus={refreshStatus}
+                />
+              ) : null}
             </div>
           ) : null}
         </div>
 
-        <aside className="h-fit space-y-4 rounded-md border border-[#DEE2E6] bg-white p-5">
-          <h2 className="text-base font-bold text-[#212529]">Условия проверки</h2>
-          <dl className="space-y-3 text-sm">
-            <div>
-              <dt className="text-xs font-medium text-[#6C757D]">Эталон</dt>
-              <dd className="font-medium text-[#212529]">
-                {topicQuery.data?.gost_profile.name ?? 'ГОСТ 7.32 (базовый)'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-[#6C757D]">Кафедра</dt>
-              <dd className="text-[#212529]">
-                {topicQuery.data?.gost_profile.department ?? 'ИП (ИРИП РТУ МИРЭА)'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-[#6C757D]">Приватность черновика</dt>
-              <dd className="text-[#6C757D] text-pretty">
-                Черновик виден только вам и автоматически удаляется через 15 минут. Итоговую работу загружайте во вкладке «Сдача работы».
-              </dd>
-            </div>
-          </dl>
+        <aside className="h-fit space-y-4 rounded-md border border-sdo-border bg-white p-5">
+          <h2 className="text-base font-bold text-sdo-text">Условия проверки</h2>
+          {topicQuery.isLoading ? (
+            <LoadingSkeleton lines={3} />
+          ) : topicQuery.isError ? (
+            <AlertBanner variant="error" title="Ошибка">
+              {extractApiError(topicQuery.error, 'Не удалось загрузить параметры топика').message}
+            </AlertBanner>
+          ) : topicQuery.data ? (
+            <dl className="space-y-3 text-sm">
+              <div>
+                <dt className="text-xs font-medium text-sdo-muted">Эталон</dt>
+                <dd className="font-medium text-sdo-text">
+                  {topicQuery.data.gost_profile.name}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-sdo-muted">Кафедра</dt>
+                <dd className="text-sdo-text">
+                  {topicQuery.data.gost_profile.department}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-sdo-muted">Доступность</dt>
+                <dd className="text-sdo-muted text-pretty">
+                  Черновик не отправляется преподавателю и хранится временно.
+                </dd>
+              </div>
+            </dl>
+          ) : null}
         </aside>
       </div>
     </AppShell>
