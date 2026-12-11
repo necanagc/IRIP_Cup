@@ -3,8 +3,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-if [ ! -f .env ] || [ ! -f backend-go/.env ] || [ ! -f certs/private.pem ]; then
-    echo "Missing .env, backend-go/.env or certs/private.pem" >&2
+if [ ! -f .env ] || [ ! -f certs/private.pem ]; then
+    echo "Missing .env or certs/private.pem" >&2
     exit 1
 fi
 
@@ -20,7 +20,7 @@ git pull --ff-only
 
 envsubst '${DOMAIN} ${ACME_EMAIL}' < deployments/angie/angie.prod.conf.template > deployments/angie/angie.prod.conf
 
-COMPOSE=(docker compose --env-file .env -f docker-compose.yml -f docker-compose.prod.yml)
+COMPOSE=(docker compose --env-file .env -f docker-compose.yml -f deployments/docker-compose.prod.yml)
 "${COMPOSE[@]}" config --quiet
 
 if docker ps -q -f name=^gostcontrol_db$ | grep -q .; then

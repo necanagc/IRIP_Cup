@@ -1,4 +1,4 @@
-COMPOSE_PROD := docker compose --env-file .env -f docker-compose.yml -f docker-compose.prod.yml
+COMPOSE_PROD := docker compose --env-file .env -f docker-compose.yml -f deployments/docker-compose.prod.yml
 
 .PHONY: gen gen-proto gen-proto-py gen-openapi gen-openapi-ts gen-certs tidy seed deploy backup-db ps logs
 
@@ -35,7 +35,7 @@ tidy:
 seed:
 
 deploy:
-	bash scripts/deploy.sh
+	bash deployments/deploy.sh
 
 backup-db:
 	mkdir -p backups

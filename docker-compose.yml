@@ -81,11 +81,7 @@ services:
     expose:
       - "50051"
     healthcheck:
-      test:
-        - CMD
-        - python3
-        - -c
-        - "import grpc, ml_pb2, ml_pb2_grpc, sys; channel=grpc.insecure_channel('127.0.0.1:50051'); health=ml_pb2_grpc.MLServiceStub(channel).Health(ml_pb2.HealthRequest(), timeout=2); sys.exit(0 if health.ready else 1)"
+      test: ["CMD", "python3", "-c", "import grpc, ml_pb2, ml_pb2_grpc, sys; channel=grpc.insecure_channel('127.0.0.1:50051'); health=ml_pb2_grpc.MLServiceStub(channel).Health(ml_pb2.HealthRequest(), timeout=2); sys.exit(0 if health.ready else 1)"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -103,7 +99,8 @@ services:
     container_name: gostcontrol_backend
     restart: unless-stopped
     env_file:
-      - ./backend-go/.env
+      - path: ./.env
+        required: false
     environment:
       HTTP_SERVER_PORT: 8080
       POSTGRES_HOST: db
