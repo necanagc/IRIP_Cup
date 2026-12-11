@@ -17,6 +17,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setOnUnauthorized(() => {
+      void queryClient.cancelQueries()
       setAccessToken(null)
       setUser(null)
       queryClient.clear()
@@ -55,6 +56,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
+      await queryClient.cancelQueries()
       await authApi.logout()
     } finally {
       setAccessToken(null)
