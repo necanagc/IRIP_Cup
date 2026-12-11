@@ -13,8 +13,6 @@ import (
 	"go.uber.org/zap"
 )
 
-// RedisRepository хранит эфемерные черновые проверки (только с TTL, без записи в PostgreSQL)
-// и очередь задач ИИ-анализа.
 type RedisRepository struct {
 	client   *redis.Client
 	queueKey string
@@ -31,8 +29,13 @@ func NewRedisRepository(client *redis.Client, queueKey string, logger *zap.Logge
 	}
 }
 
-func draftCheckKey(id uuid.UUID) string { return "draft_check:" + id.String() }
-func draftTextKey(id uuid.UUID) string  { return "draft_text:" + id.String() }
+func draftCheckKey(id uuid.UUID) string {
+	return "draft_check:" + id.String()
+}
+
+func draftTextKey(id uuid.UUID) string {
+	return "draft_text:" + id.String()
+}
 
 func (r *RedisRepository) SaveDraftCheck(ctx context.Context, check domain.DraftCheck, ttl time.Duration) error {
 	payload, err := json.Marshal(check)
@@ -45,7 +48,6 @@ func (r *RedisRepository) SaveDraftCheck(ctx context.Context, check domain.Draft
 	return nil
 }
 
-// GetDraftCheck возвращает черновую проверку; истёкшая или несуществующая — domain.ErrNotFound.
 func (r *RedisRepository) GetDraftCheck(ctx context.Context, checkID uuid.UUID) (domain.DraftCheck, error) {
 	payload, err := r.client.Get(ctx, draftCheckKey(checkID)).Bytes()
 	if err != nil {
@@ -58,8 +60,7 @@ func (r *RedisRepository) GetDraftCheck(ctx context.Context, checkID uuid.UUID) 
 	return check, nil
 }
 
-// UpdateDraftCheckAI записывает ИИ-отчёт в черновую проверку, сохраняя оставшийся TTL.
-// Оптимистичная блокировка (WATCH) защищает от гонки с параллельной записью.
+// WATCH + KeepTTL защищают от гонки и сохраняют оставшийся TTL.
 func (r *RedisRepository) UpdateDraftCheckAI(ctx context.Context, checkID uuid.UUID, report domain.AiReport) error {
 	key := draftCheckKey(checkID)
 	err := r.client.Watch(ctx, func(tx *redis.Tx) error {
@@ -72,7 +73,8 @@ func (r *RedisRepository) UpdateDraftCheckAI(ctx context.Context, checkID uuid.U
 			return err
 		}
 		check.AiReport = &report
-		if payload, err = json.Marshal(check); err != nil {
+		payload, err = json.Marshal(check)
+		if err != nil {
 			return err
 		}
 		_, err = tx.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
@@ -109,7 +111,6 @@ func (r *RedisRepository) DeleteDraftText(ctx context.Context, checkID uuid.UUID
 	return nil
 }
 
-// EnqueueAIJob кладёт задачу в начало списка; DequeueAIJob забирает с конца (FIFO).
 func (r *RedisRepository) EnqueueAIJob(ctx context.Context, job domain.AIJob) error {
 	payload, err := json.Marshal(job)
 	if err != nil {
@@ -121,15 +122,13 @@ func (r *RedisRepository) EnqueueAIJob(ctx context.Context, job domain.AIJob) er
 	return nil
 }
 
-// DequeueAIJob блокируется до появления задачи или истечения timeout.
-// Пустая очередь по таймауту — domain.ErrNotFound.
 func (r *RedisRepository) DequeueAIJob(ctx context.Context, timeout time.Duration) (domain.AIJob, error) {
 	res, err := r.client.BRPop(ctx, timeout, r.queueKey).Result()
 	if err != nil {
 		return domain.AIJob{}, fmt.Errorf("dequeue ai job: %w", redisNotFound(err))
 	}
 	var job domain.AIJob
-	if err := json.Unmarshal([]byte(res[1]), &job); err != nil { // res = [key, value]
+	if err := json.Unmarshal([]byte(res[1]), &job); err != nil {
 		return domain.AIJob{}, fmt.Errorf("decode ai job: %w", err)
 	}
 	return job, nil

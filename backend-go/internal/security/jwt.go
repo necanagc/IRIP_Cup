@@ -16,15 +16,12 @@ import (
 )
 
 const (
-	tokenIssuer   = "gostcontrol-backend"
-	tokenAudience = "gostcontrol-api"
-	// clockSkew — допустимое расхождение часов при проверке exp/nbf/iat.
-	clockSkew = 30 * time.Second
-	// refreshTokenBytes — 256 бит энтропии refresh-токена.
+	tokenIssuer       = "gostcontrol-backend"
+	tokenAudience     = "gostcontrol-api"
+	clockSkew         = 30 * time.Second
 	refreshTokenBytes = 32
 )
 
-// ErrInvalidAccessToken — access-токен невалиден (подпись, срок, формат, claims).
 var ErrInvalidAccessToken = errors.New("security: invalid access token")
 
 type JWTParams struct {
@@ -73,7 +70,6 @@ func (m *TokenManager) PublicKey() *rsa.PublicKey {
 	return m.publicKey
 }
 
-// GenerateAccessToken выпускает RS256 access-токен. Возвращает токен и время жизни в секундах.
 func (m *TokenManager) GenerateAccessToken(actor domain.Actor) (string, int64, error) {
 	now := time.Now().UTC()
 	claims := accessClaims{
@@ -99,8 +95,6 @@ func (m *TokenManager) ParseAccessToken(token string) (domain.Actor, error) {
 	return ParseAccessToken(m.publicKey, token)
 }
 
-// ParseAccessToken проверяет access-токен публичным ключом: только RS256
-// (защита от alg=none и подмены на HS256), iss, aud, обязательный exp.
 func ParseAccessToken(publicKey *rsa.PublicKey, token string) (domain.Actor, error) {
 	claims := &accessClaims{}
 	_, err := jwt.ParseWithClaims(token, claims,
@@ -122,8 +116,6 @@ func ParseAccessToken(publicKey *rsa.PublicKey, token string) (domain.Actor, err
 	return domain.Actor{UserID: userID, Role: claims.Role}, nil
 }
 
-// GenerateRefreshToken возвращает непрозрачный refresh-токен (base64url) и его SHA-256 hex.
-// В БД хранится только хеш.
 func (m *TokenManager) GenerateRefreshToken() (string, string, error) {
 	buf := make([]byte, refreshTokenBytes)
 	if _, err := rand.Read(buf); err != nil {
@@ -133,7 +125,7 @@ func (m *TokenManager) GenerateRefreshToken() (string, string, error) {
 	return raw, m.HashRefreshToken(raw), nil
 }
 
-// HashRefreshToken — SHA-256 (hex). Медленный хеш не нужен: токен случайный, 256 бит.
+// Токен случайный (256 бит), поэтому достаточно SHA-256 вместо Argon2id.
 func (m *TokenManager) HashRefreshToken(rawToken string) string {
 	sum := sha256.Sum256([]byte(rawToken))
 	return hex.EncodeToString(sum[:])

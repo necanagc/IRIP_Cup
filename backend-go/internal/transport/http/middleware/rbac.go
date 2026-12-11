@@ -9,8 +9,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// Authorize проверяет роль пользователя по x-roles операции (после Authenticate).
-// Владение конкретным объектом проверяет сервисный слой.
 func Authorize(policy AccessPolicy) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		access, ok := policy.Lookup(c.Request.Method, c.FullPath())

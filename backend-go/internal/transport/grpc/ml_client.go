@@ -45,17 +45,13 @@ func (c *MLClient) Analyze(ctx context.Context, req domain.MLAnalyzeRequest) (do
 		Status:            mapMLStatus(response.GetStatus()),
 		ModelVersion:      response.GetModelVersion(),
 		AiProbability:     response.GetAiProbability(),
+		Band:              mapMLBand(response.GetBand()),
+		Confidence:        mapMLConfidence(response.GetConfidence()),
 		AnalyzedChars:     response.GetAnalyzedChars(),
 		AnalyzedFragments: response.GetAnalyzedFragments(),
 		InferenceMs:       response.GetInferenceMs(),
 		Message:           response.GetMessage(),
 		Evidence:          make([]domain.FlaggedChunk, 0, len(response.GetEvidence())),
-	}
-	if band := mapMLBand(response.GetBand()); band != nil {
-		result.Band = band
-	}
-	if confidence := mapMLConfidence(response.GetConfidence()); confidence != nil {
-		result.Confidence = confidence
 	}
 	for _, span := range response.GetEvidence() {
 		result.Evidence = append(result.Evidence, domain.FlaggedChunk{
@@ -93,8 +89,6 @@ func mapMLStatus(status mlpb.AnalyzeResponse_Status) domain.MLAnalyzeStatus {
 		return domain.MLAnalyzeStatusInvalidArgument
 	case mlpb.AnalyzeResponse_MODEL_UNAVAILABLE:
 		return domain.MLAnalyzeStatusModelUnavailable
-	case mlpb.AnalyzeResponse_INTERNAL:
-		return domain.MLAnalyzeStatusInternal
 	default:
 		return domain.MLAnalyzeStatusInternal
 	}

@@ -1,12 +1,10 @@
-package http
+package handlers
 
 import (
 	"backend-go/internal/domain"
 	"backend-go/internal/gen/openapi"
 	"time"
 )
-
-// Преобразование доменных моделей в модели контракта OpenAPI.
 
 func toAuthTokenResponse(res domain.AuthResult) openapi.AuthTokenResponse {
 	return openapi.AuthTokenResponse{
@@ -24,7 +22,7 @@ func toUser(u domain.User) openapi.User {
 		Role:        openapi.UserRole(u.Role),
 		DisplayName: u.DisplayName,
 		GroupName:   u.GroupName,
-		CreatedAt:   utc(u.CreatedAt),
+		CreatedAt:   u.CreatedAt.UTC(),
 	}
 }
 
@@ -32,15 +30,15 @@ func toTopic(t domain.Topic, now time.Time) openapi.Topic {
 	return openapi.Topic{
 		Id:               t.ID,
 		Title:            t.Title,
-		DeadlineAt:       utc(t.DeadlineAt),
+		DeadlineAt:       t.DeadlineAt.UTC(),
 		IsDeadlinePassed: t.IsDeadlinePassed(now),
-		CreatedAt:        utc(t.CreatedAt),
+		CreatedAt:        t.CreatedAt.UTC(),
 		GostProfile: openapi.GostProfileSummary{
 			Id:         t.GostProfile.ID,
 			Code:       t.GostProfile.Code,
 			Name:       t.GostProfile.Name,
 			Department: t.GostProfile.Department,
-			UpdatedAt:  utc(t.GostProfile.UpdatedAt),
+			UpdatedAt:  t.GostProfile.UpdatedAt.UTC(),
 		},
 	}
 }
@@ -53,17 +51,21 @@ func toSubmissionDetail(d domain.SubmissionDetail) openapi.SubmissionDetail {
 		comments = append(comments, toTeacherComment(c, s.UploadedAt))
 	}
 	return openapi.SubmissionDetail{
-		Id:            s.ID,
-		TopicId:       s.TopicID,
-		Student:       openapi.StudentSummary{Id: d.Student.ID, DisplayName: d.Student.DisplayName, GroupName: d.Student.GroupName},
+		Id:      s.ID,
+		TopicId: s.TopicID,
+		Student: openapi.StudentSummary{
+			Id:          d.Student.ID,
+			DisplayName: d.Student.DisplayName,
+			GroupName:   d.Student.GroupName,
+		},
 		FileName:      s.FileName,
 		FileFormat:    openapi.FileFormat(s.FileFormat),
 		Status:        openapi.SubmissionStatus(s.Status),
 		DisplayStatus: openapi.DisplaySubmissionStatus(domain.DisplayStatus(&status)),
 		UploadCount:   s.UploadCount,
-		UploadedAt:    utc(s.UploadedAt),
-		CreatedAt:     utc(s.CreatedAt),
-		UpdatedAt:     utc(s.UpdatedAt),
+		UploadedAt:    s.UploadedAt.UTC(),
+		CreatedAt:     s.CreatedAt.UTC(),
+		UpdatedAt:     s.UpdatedAt.UTC(),
 		GostReport:    toGostReport(d.Report.Gost),
 		AiReport:      toAiReport(d.Report.AI),
 		Comments:      comments,
@@ -77,9 +79,9 @@ func toTeacherComment(c domain.TeacherComment, currentUploadedAt time.Time) open
 		TeacherId:            c.TeacherID,
 		TeacherDisplayName:   c.TeacherDisplayName,
 		CommentText:          c.CommentText,
-		SubmissionUploadedAt: utc(c.SubmissionUploadedAt),
+		SubmissionUploadedAt: c.SubmissionUploadedAt.UTC(),
 		IsForCurrentVersion:  c.IsForCurrentVersion(currentUploadedAt),
-		CreatedAt:            utc(c.CreatedAt),
+		CreatedAt:            c.CreatedAt.UTC(),
 	}
 }
 
@@ -132,7 +134,7 @@ func toDraftCheck(c domain.DraftCheck) openapi.DraftCheckResponse {
 		OwnerUserId: c.OwnerUserID,
 		Mode:        openapi.DraftCheckMode(c.Mode),
 		FileName:    c.FileName,
-		CreatedAt:   utc(c.CreatedAt),
+		CreatedAt:   c.CreatedAt.UTC(),
 		ExpiresAt:   utcPtr(c.ExpiresAt),
 	}
 	if c.GostReport != nil {
@@ -164,18 +166,24 @@ func toStudentSubmissionList(l domain.StudentSubmissionList, now time.Time) open
 			AiProbabilityScore: it.AiProbabilityScore,
 		})
 	}
-	return openapi.StudentSubmissionListResponse{Topic: toTopic(l.Topic, now), Items: items}
+	return openapi.StudentSubmissionListResponse{
+		Topic: toTopic(l.Topic, now),
+		Items: items,
+	}
 }
 
 func toAdminDashboardStats(s domain.AdminDashboardStats) openapi.AdminDashboardStats {
 	groups := make([]openapi.GroupStats, 0, len(s.Groups))
 	for _, g := range s.Groups {
-		groups = append(groups, openapi.GroupStats{GroupName: g.GroupName, Metrics: toMetrics(g.Metrics)})
+		groups = append(groups, openapi.GroupStats{
+			GroupName: g.GroupName,
+			Metrics:   toMetrics(g.Metrics),
+		})
 	}
 	return openapi.AdminDashboardStats{
 		TopicId:    s.TopicID,
 		TopicTitle: s.TopicTitle,
-		DeadlineAt: utc(s.DeadlineAt),
+		DeadlineAt: s.DeadlineAt.UTC(),
 		Overall:    toMetrics(s.Overall),
 		Groups:     groups,
 	}
@@ -194,7 +202,6 @@ func toMetrics(m domain.MetricsSummary) openapi.MetricsSummary {
 	}
 }
 
-// castPtr переводит указатель на строковый enum одного пакета в enum другого.
 func castPtr[To ~string, From ~string](p *From) *To {
 	if p == nil {
 		return nil
@@ -210,9 +217,6 @@ func deref[T any](p *T) T {
 	}
 	return *p
 }
-
-// utc приводит время к UTC: контракт отдаёт даты в UTC (uploaded_at — токен версии с точностью до мс).
-func utc(t time.Time) time.Time { return t.UTC() }
 
 func utcPtr(t *time.Time) *time.Time {
 	if t == nil {

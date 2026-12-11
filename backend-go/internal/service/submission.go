@@ -15,9 +15,6 @@ import (
 
 const maxCommentLen = 5000
 
-// SubmissionDeps — зависимости сервиса сдач.
-// Gost и Text могут быть nil, пока модули docx/gost не подключены:
-// тогда загрузка работ и черновые проверки отвечают domain.ErrServiceUnavailable.
 type SubmissionDeps struct {
 	DB       domain.DBRepository
 	Files    domain.FileRepository
@@ -38,7 +35,6 @@ type SubmissionService struct {
 	limits   domain.UploadLimits
 	draftTTL time.Duration
 	logger   *zap.Logger
-	now      func() time.Time
 }
 
 var _ domain.SubmissionService = (*SubmissionService)(nil)
@@ -53,18 +49,15 @@ func NewSubmissionService(deps SubmissionDeps) *SubmissionService {
 		limits:   deps.Limits,
 		draftTTL: deps.DraftTTL,
 		logger:   deps.Logger,
-		now:      time.Now,
 	}
 }
 
-// UpsertSubmission принимает или перезаписывает работу студента до дедлайна:
-// синхронная ГОСТ-проверка, сохранение файла и отчёта, постановка ИИ-задачи в очередь.
 func (s *SubmissionService) UpsertSubmission(ctx context.Context, actor domain.Actor, input domain.UpsertSubmissionInput) (domain.SubmissionDetail, error) {
 	topic, err := s.db.GetCurrentTopic(ctx)
 	if err != nil {
 		return domain.SubmissionDetail{}, err
 	}
-	if topic.IsDeadlinePassed(s.now()) {
+	if topic.IsDeadlinePassed(time.Now()) {
 		return domain.SubmissionDetail{}, domain.ErrDeadlinePassed
 	}
 	fileName, err := validateUpload(input.FileName, input.Data, s.limits)
@@ -117,7 +110,6 @@ func (s *SubmissionService) GetSubmissionByID(ctx context.Context, actor domain.
 	return detail, nil
 }
 
-// DownloadSubmissionFile открывает файл работы; вызывающий обязан закрыть Content.
 func (s *SubmissionService) DownloadSubmissionFile(ctx context.Context, actor domain.Actor, submissionID uuid.UUID) (domain.SubmissionFile, error) {
 	detail, err := s.GetSubmissionByID(ctx, actor, submissionID)
 	if err != nil {
@@ -127,7 +119,11 @@ func (s *SubmissionService) DownloadSubmissionFile(ctx context.Context, actor do
 	if err != nil {
 		return domain.SubmissionFile{}, err
 	}
-	return domain.SubmissionFile{FileName: detail.Submission.FileName, Size: size, Content: content}, nil
+	return domain.SubmissionFile{
+		FileName: detail.Submission.FileName,
+		Size:     size,
+		Content:  content,
+	}, nil
 }
 
 func (s *SubmissionService) ListStudentSubmissions(ctx context.Context, filter domain.SubmissionFilter) (domain.StudentSubmissionList, error) {
@@ -142,11 +138,12 @@ func (s *SubmissionService) ListStudentSubmissions(ctx context.Context, filter d
 	return domain.StudentSubmissionList{Topic: topic, Items: items}, nil
 }
 
-// AddSubmissionComment сохраняет комментарий преподавателя к актуальной версии работы
-// (иначе domain.ErrVersionConflict) и переводит работу в статус «Оценена».
 func (s *SubmissionService) AddSubmissionComment(ctx context.Context, actor domain.Actor, input domain.AddCommentInput) (domain.TeacherComment, error) {
+	if input.SubmissionUploadedAt.IsZero() {
+		return domain.TeacherComment{}, fmt.Errorf("%w: поле submission_uploaded_at обязательно", domain.ErrValidation)
+	}
 	text := strings.TrimSpace(input.CommentText)
-	if text == "" || utf8.RuneCountInString(text) > maxCommentLen {
+	if text == "" || utf8.RuneCountInString(input.CommentText) > maxCommentLen {
 		return domain.TeacherComment{}, fmt.Errorf("%w: комментарий должен содержать от 1 до %d символов", domain.ErrValidation, maxCommentLen)
 	}
 	return s.db.AddTeacherComment(ctx, domain.TeacherComment{
@@ -157,7 +154,6 @@ func (s *SubmissionService) AddSubmissionComment(ctx context.Context, actor doma
 	})
 }
 
-// authorizeRead: преподаватель видит любые работы, студент — только свою.
 func authorizeRead(actor domain.Actor, sub domain.Submission) error {
 	switch actor.Role {
 	case domain.RoleTeacher:
@@ -184,11 +180,13 @@ func (s *SubmissionService) extractText(ctx context.Context, data []byte) (strin
 	return s.text.ExtractText(ctx, data)
 }
 
-// enqueueSubmissionAI ставит ИИ-задачу. При сбое Redis работа остаётся принятой,
-// а ИИ-блок помечается как unavailable.
 func (s *SubmissionService) enqueueSubmissionAI(ctx context.Context, sub domain.Submission) {
 	uploadedAt := sub.UploadedAt
-	job := domain.AIJob{Kind: domain.AIJobKindSubmission, SubmissionID: &sub.ID, UploadedAt: &uploadedAt}
+	job := domain.AIJob{
+		Kind:         domain.AIJobKindSubmission,
+		SubmissionID: &sub.ID,
+		UploadedAt:   &uploadedAt,
+	}
 	err := s.redis.EnqueueAIJob(ctx, job)
 	if err == nil {
 		return

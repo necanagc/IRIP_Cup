@@ -1,4 +1,4 @@
-package http
+package handlers
 
 import (
 	"backend-go/internal/domain"
@@ -14,15 +14,12 @@ const (
 	maxTextFieldSize = 256
 )
 
-// uploadForm — разобранная multipart-форма с одним файлом.
 type uploadForm struct {
 	fileName string
 	data     []byte
 	fields   map[string]string
 }
 
-// readUploadForm читает поле file (не больше maxFileBytes) и перечисленные текстовые поля.
-// Остальные части пропускаются; число частей ограничено.
 func readUploadForm(body *multipart.Reader, maxFileBytes int64, textFields ...string) (uploadForm, error) {
 	form := uploadForm{fields: make(map[string]string, len(textFields))}
 	allowed := make(map[string]bool, len(textFields))

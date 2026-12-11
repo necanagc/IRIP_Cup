@@ -1,8 +1,9 @@
-package http
+package handlers
 
 import (
 	"backend-go/internal/gen/openapi"
 	"context"
+	"time"
 )
 
 func (h *Handler) GetCurrentTopic(ctx context.Context, _ openapi.GetCurrentTopicRequestObject) (openapi.GetCurrentTopicResponseObject, error) {
@@ -10,7 +11,7 @@ func (h *Handler) GetCurrentTopic(ctx context.Context, _ openapi.GetCurrentTopic
 	if err != nil {
 		return h.fail(err), nil
 	}
-	return openapi.GetCurrentTopic200JSONResponse(toTopic(topic, h.now())), nil
+	return openapi.GetCurrentTopic200JSONResponse(toTopic(topic, time.Now())), nil
 }
 
 func (h *Handler) GetAdminDashboardStats(ctx context.Context, _ openapi.GetAdminDashboardStatsRequestObject) (openapi.GetAdminDashboardStatsResponseObject, error) {

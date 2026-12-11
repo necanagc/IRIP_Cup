@@ -10,6 +10,7 @@ import (
 	"backend-go/internal/service"
 	mlgrpc "backend-go/internal/transport/grpc"
 	httpapi "backend-go/internal/transport/http"
+	"backend-go/internal/transport/http/handlers"
 	"backend-go/internal/worker"
 	logs "backend-go/pkg/logger"
 	"context"
@@ -153,8 +154,7 @@ func Run(ctx context.Context) error {
 		DB:    dbRepo,
 		Files: fileRepo,
 		Redis: redisRepo,
-		// Gost и Text подключаются, когда будут готовы модули internal/gost и internal/docx;
-		// до этого загрузка работ и черновые проверки отвечают 503.
+		// Пока docx/gost не подключены, загрузка и черновики возвращают 503.
 		Gost:     nil,
 		Text:     nil,
 		Limits:   uploadLimits,
@@ -165,11 +165,11 @@ func Run(ctx context.Context) error {
 
 	aiWorker := worker.NewWorker(dbRepo, fileRepo, redisRepo, mlClient, cfg.ML.WorkerConcurrency, logger)
 
-	handler := httpapi.NewHandler(httpapi.HandlerParams{
+	handler := handlers.NewHandler(handlers.HandlerParams{
 		Auth:        authSvc,
 		Submissions: submissionSvc,
 		Management:  managementSvc,
-		Cookie: httpapi.CookieSettings{
+		Cookie: handlers.CookieSettings{
 			Name:     cfg.Cookie.Name,
 			Path:     cfg.Cookie.Path,
 			Domain:   cfg.Cookie.Domain,

@@ -9,9 +9,6 @@ import (
 	"go.uber.org/zap"
 )
 
-// processSubmissionJob выполняет полный цикл ИИ-проверки официальной сдачи студента:
-// сверяет версию файла по uploaded_at, читает .docx из хранилища, извлекает текст,
-// отправляет его в ML-сервис и сохраняет итоговый отчёт в PostgreSQL.
 func (w *Worker) processSubmissionJob(ctx context.Context, job domain.AIJob, log *zap.Logger) {
 	if job.SubmissionID == nil {
 		log.Error("submission AI job missing submission_id")
@@ -75,8 +72,7 @@ func (w *Worker) processSubmissionJob(ctx context.Context, job domain.AIJob, log
 	w.saveSubmissionReport(ctx, sub, report, jobLog)
 }
 
-// saveSubmissionReport фиксирует результат ИИ-проверки в PostgreSQL только если
-// версия сдачи (uploaded_at) не изменилась за время анализа, защищая от гонок с перезаливкой.
+// WithoutCancel: сохраняем уже посчитанный результат ML даже при shutdown.
 func (w *Worker) saveSubmissionReport(ctx context.Context, sub domain.Submission, report domain.AiReport, log *zap.Logger) {
 	saveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), w.cfg.CleanupTimeout)
 	defer cancel()
@@ -93,8 +89,7 @@ func (w *Worker) saveSubmissionReport(ctx context.Context, sub domain.Submission
 	log.Info("saved submission AI result", zap.String("ml_status", string(report.Status)))
 }
 
-// sameUploadTimestamp сравнивает метки времени с точностью до миллисекунд,
-// соответствующей типу timestamptz(3) в схеме PostgreSQL.
+// В PostgreSQL uploaded_at хранится как timestamptz(3).
 func sameUploadTimestamp(a, b time.Time) bool {
 	return a.UTC().Truncate(time.Millisecond).Equal(b.UTC().Truncate(time.Millisecond))
 }

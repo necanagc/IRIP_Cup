@@ -34,8 +34,13 @@ func setupRedis(t *testing.T) (*RedisRepository, *redis.Client) {
 func TestDraftCheckStorage(t *testing.T) {
 	repo, client := setupRedis(t)
 	ctx := context.Background()
-	check := domain.DraftCheck{ID: uuid.New(), OwnerUserID: uuid.New(), Mode: domain.DraftModeAiOnly,
-		FileName: "d.docx", CreatedAt: time.Now().UTC()}
+	check := domain.DraftCheck{
+		ID:          uuid.New(),
+		OwnerUserID: uuid.New(),
+		Mode:        domain.DraftModeAiOnly,
+		FileName:    "d.docx",
+		CreatedAt:   time.Now().UTC(),
+	}
 	queued := domain.NewQueuedAiReport()
 	check.AiReport = &queued
 
@@ -74,7 +79,8 @@ func TestDraftCheckStorage(t *testing.T) {
 func TestAIQueueFIFO(t *testing.T) {
 	repo, _ := setupRedis(t)
 	ctx := context.Background()
-	first, second := uuid.New(), uuid.New()
+	first := uuid.New()
+	second := uuid.New()
 	for _, id := range []uuid.UUID{first, second} {
 		if err := repo.EnqueueAIJob(ctx, domain.AIJob{Kind: domain.AIJobKindDraft, DraftCheckID: &id}); err != nil {
 			t.Fatal(err)

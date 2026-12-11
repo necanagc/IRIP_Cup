@@ -4,6 +4,7 @@ import (
 	"backend-go/internal/domain"
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -11,7 +12,6 @@ import (
 	"go.uber.org/zap"
 )
 
-// fakeDB реализует только методы, нужные тестам; остальные паникуют через встроенный nil-интерфейс.
 type fakeDB struct {
 	domain.DBRepository
 	topic     domain.Topic
@@ -20,11 +20,14 @@ type fakeDB struct {
 	detail    domain.SubmissionDetail
 }
 
-func (f *fakeDB) GetCurrentTopic(context.Context) (domain.Topic, error) { return f.topic, nil }
+func (f *fakeDB) GetCurrentTopic(context.Context) (domain.Topic, error) {
+	return f.topic, nil
+}
 
 func (f *fakeDB) UpsertSubmissionWithReport(_ context.Context, sub domain.Submission, rep domain.CheckReport) (domain.UpsertSubmissionResult, error) {
 	f.upserted = &rep
-	sub.ID, sub.UploadedAt = uuid.New(), time.Now()
+	sub.ID = uuid.New()
+	sub.UploadedAt = time.Now()
 	f.detail = domain.SubmissionDetail{Submission: sub, Report: rep}
 	return domain.UpsertSubmissionResult{Submission: sub, Report: rep}, nil
 }
@@ -72,7 +75,9 @@ func (f *fakeRedis) SaveDraftText(context.Context, uuid.UUID, string, time.Durat
 	return nil
 }
 
-func (f *fakeRedis) DeleteDraftText(context.Context, uuid.UUID) error { return nil }
+func (f *fakeRedis) DeleteDraftText(context.Context, uuid.UUID) error {
+	return nil
+}
 
 func (f *fakeRedis) SaveDraftCheck(_ context.Context, c domain.DraftCheck, _ time.Duration) error {
 	f.checks[c.ID] = c
@@ -95,7 +100,9 @@ func (fakeGost) Check(context.Context, domain.GostProfile, []byte) (domain.GostR
 
 type fakeText struct{}
 
-func (fakeText) ExtractText(context.Context, []byte) (string, error) { return "текст работы", nil }
+func (fakeText) ExtractText(context.Context, []byte) (string, error) {
+	return "текст работы", nil
+}
 
 type fixture struct {
 	svc   *SubmissionService
@@ -111,8 +118,14 @@ func newFixture(gost domain.GostChecker, deadline time.Time) fixture {
 		redis: &fakeRedis{checks: map[uuid.UUID]domain.DraftCheck{}},
 	}
 	f.svc = NewSubmissionService(SubmissionDeps{
-		DB: f.db, Files: f.files, Redis: f.redis, Gost: gost, Text: fakeText{},
-		Limits: testLimits, DraftTTL: 15 * time.Minute, Logger: zap.NewNop(),
+		DB:       f.db,
+		Files:    f.files,
+		Redis:    f.redis,
+		Gost:     gost,
+		Text:     fakeText{},
+		Limits:   testLimits,
+		DraftTTL: 15 * time.Minute,
+		Logger:   zap.NewNop(),
 	})
 	return f
 }
@@ -220,5 +233,27 @@ func TestAuthorizeRead(t *testing.T) {
 		if err := authorizeRead(c.actor, sub); !errors.Is(err, c.want) {
 			t.Errorf("%s: err = %v, want %v", c.actor.Role, err, c.want)
 		}
+	}
+}
+
+func TestAddSubmissionCommentValidation(t *testing.T) {
+	f := newFixture(fakeGost{}, time.Now().Add(time.Hour))
+	teacher := domain.Actor{UserID: uuid.New(), Role: domain.RoleTeacher}
+
+	_, err := f.svc.AddSubmissionComment(context.Background(), teacher, domain.AddCommentInput{
+		SubmissionID: uuid.New(),
+		CommentText:  "ok",
+	})
+	if !errors.Is(err, domain.ErrValidation) {
+		t.Fatalf("zero uploaded_at: err = %v, want ErrValidation", err)
+	}
+
+	_, err = f.svc.AddSubmissionComment(context.Background(), teacher, domain.AddCommentInput{
+		SubmissionID:         uuid.New(),
+		CommentText:          " " + strings.Repeat("a", maxCommentLen),
+		SubmissionUploadedAt: time.Now(),
+	})
+	if !errors.Is(err, domain.ErrValidation) {
+		t.Fatalf("over 5000 raw runes: err = %v, want ErrValidation", err)
 	}
 }

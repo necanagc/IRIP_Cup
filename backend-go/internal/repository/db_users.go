@@ -15,10 +15,9 @@ const userColumns = `id, login, password_hash, role, display_name, group_name, c
 func scanUser(row pgx.Row) (domain.User, error) {
 	var u domain.User
 	err := row.Scan(&u.ID, &u.Login, &u.PasswordHash, &u.Role, &u.DisplayName, &u.GroupName, &u.CreatedAt)
-	return u, notFound(err)
+	return u, mapDBError(err)
 }
 
-// GetUserByLogin ищет пользователя по логину без учёта регистра.
 func (r *DbRepository) GetUserByLogin(ctx context.Context, login string) (domain.User, error) {
 	u, err := scanUser(r.db.QueryRow(ctx,
 		`SELECT `+userColumns+` FROM users WHERE lower(login) = lower($1)`, login))
@@ -38,7 +37,7 @@ func (r *DbRepository) GetUserByID(ctx context.Context, id uuid.UUID) (domain.Us
 
 func (r *DbRepository) CreateRefreshToken(ctx context.Context, token domain.RefreshToken) error {
 	if err := insertRefreshToken(ctx, r.db, token); err != nil {
-		return fmt.Errorf("create refresh token: %w", err)
+		return fmt.Errorf("create refresh token: %w", mapDBError(err))
 	}
 	return nil
 }
@@ -50,14 +49,11 @@ func (r *DbRepository) GetRefreshTokenByHash(ctx context.Context, tokenHash stri
 		FROM refresh_tokens WHERE token_hash = $1`, tokenHash,
 	).Scan(&t.ID, &t.UserID, &t.TokenHash, &t.ExpiresAt, &t.RevokedAt, &t.CreatedAt)
 	if err != nil {
-		return domain.RefreshToken{}, fmt.Errorf("get refresh token: %w", notFound(err))
+		return domain.RefreshToken{}, fmt.Errorf("get refresh token: %w", mapDBError(err))
 	}
 	return t, nil
 }
 
-// RotateRefreshToken атомарно отзывает действующий токен и сохраняет новый для того же
-// пользователя. Если старый токен неизвестен, истёк или уже отозван (в т. ч. параллельным
-// запросом) — domain.ErrRefreshTokenInvalid.
 func (r *DbRepository) RotateRefreshToken(ctx context.Context, oldTokenHash string, newToken domain.RefreshToken) error {
 	err := r.inTx(ctx, func(tx pgx.Tx) error {
 		var userID uuid.UUID
@@ -83,12 +79,11 @@ func (r *DbRepository) RotateRefreshToken(ctx context.Context, oldTokenHash stri
 	return nil
 }
 
-// RevokeRefreshToken отзывает сессию. Идемпотентен: неизвестный или уже отозванный токен — не ошибка.
 func (r *DbRepository) RevokeRefreshToken(ctx context.Context, tokenHash string) error {
 	_, err := r.db.Exec(ctx,
 		`UPDATE refresh_tokens SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL`, tokenHash)
 	if err != nil {
-		return fmt.Errorf("revoke refresh token: %w", err)
+		return fmt.Errorf("revoke refresh token: %w", mapDBError(err))
 	}
 	return nil
 }

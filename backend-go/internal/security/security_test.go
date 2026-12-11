@@ -17,7 +17,7 @@ import (
 )
 
 func TestArgonHasher(t *testing.T) {
-	h := NewArgonHasher(8*1024, 1, 1, 16, 32) // облегчённые параметры для теста
+	h := NewArgonHasher(8*1024, 1, 1, 16, 32)
 
 	hash, err := h.Hash("s3cret")
 	if err != nil {
@@ -32,7 +32,6 @@ func TestArgonHasher(t *testing.T) {
 	if ok, _ := h.Verify("wrong", hash); ok {
 		t.Fatal("wrong password accepted")
 	}
-	// Параметры берутся из хеша: другой экземпляр хешера проверяет старый пароль.
 	if ok, _ := NewArgonHasher(64*1024, 3, 2, 16, 32).Verify("s3cret", hash); !ok {
 		t.Fatal("hash with other params rejected")
 	}
@@ -93,15 +92,22 @@ func TestAccessTokenRejected(t *testing.T) {
 	hs256, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, accessClaims{
 		Role: domain.RoleAdmin,
 		RegisteredClaims: jwt.RegisteredClaims{
-			Issuer: tokenIssuer, Audience: jwt.ClaimStrings{tokenAudience}, Subject: actor.UserID.String(),
+			Issuer:    tokenIssuer,
+			Audience:  jwt.ClaimStrings{tokenAudience},
+			Subject:   actor.UserID.String(),
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
 		},
 	}).SignedString([]byte("secret"))
 	badRole, _, _ := m.GenerateAccessToken(domain.Actor{UserID: actor.UserID, Role: "root"})
 
-	for name, token := range map[string]string{
-		"expired": expired, "foreign key": foreign, "hs256": hs256, "unknown role": badRole, "garbage": "a.b.c",
-	} {
+	cases := map[string]string{
+		"expired":      expired,
+		"foreign key":  foreign,
+		"hs256":        hs256,
+		"unknown role": badRole,
+		"garbage":      "a.b.c",
+	}
+	for name, token := range cases {
 		if _, err := m.ParseAccessToken(token); !errors.Is(err, ErrInvalidAccessToken) {
 			t.Errorf("%s: expected ErrInvalidAccessToken, got %v", name, err)
 		}

@@ -1,4 +1,4 @@
-package http
+package handlers
 
 import (
 	"backend-go/internal/domain"
@@ -7,6 +7,7 @@ import (
 	"context"
 	"mime"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -67,7 +68,7 @@ func (h *Handler) DownloadSubmissionFile(ctx context.Context, request openapi.Do
 	if err != nil {
 		return h.fail(err), nil
 	}
-	// Сгенерированный ответ закрывает Body (io.ReadCloser) после отправки.
+	// Сгенерированный ответ сам закрывает Body после отправки.
 	disposition := contentDisposition(file.FileName)
 	cacheControl := downloadCacheControl
 	return openapi.DownloadSubmissionFile200ApplicationvndOpenxmlformatsOfficedocumentWordprocessingmlDocumentResponse{
@@ -82,11 +83,14 @@ func (h *Handler) DownloadSubmissionFile(ctx context.Context, request openapi.Do
 
 func (h *Handler) ListStudentSubmissions(ctx context.Context, request openapi.ListStudentSubmissionsRequestObject) (openapi.ListStudentSubmissionsResponseObject, error) {
 	var filter domain.SubmissionFilter
-	if g := strings.TrimSpace(deref(request.Params.GroupName)); g != "" {
-		if !utf8.ValidString(g) || utf8.RuneCountInString(g) > maxGroupNameLen {
+	if request.Params.GroupName != nil {
+		rawGroup := *request.Params.GroupName
+		if !utf8.ValidString(rawGroup) || utf8.RuneCountInString(rawGroup) > maxGroupNameLen {
 			return validationError("некорректное название группы"), nil
 		}
-		filter.GroupName = &g
+		if g := strings.TrimSpace(rawGroup); g != "" {
+			filter.GroupName = &g
+		}
 	}
 	if s := request.Params.DisplayStatus; s != nil {
 		if !s.Valid() {
@@ -100,7 +104,7 @@ func (h *Handler) ListStudentSubmissions(ctx context.Context, request openapi.Li
 	if err != nil {
 		return h.fail(err), nil
 	}
-	return openapi.ListStudentSubmissions200JSONResponse(toStudentSubmissionList(list, h.now())), nil
+	return openapi.ListStudentSubmissions200JSONResponse(toStudentSubmissionList(list, time.Now())), nil
 }
 
 func (h *Handler) AddSubmissionComment(ctx context.Context, request openapi.AddSubmissionCommentRequestObject) (openapi.AddSubmissionCommentResponseObject, error) {
@@ -111,6 +115,9 @@ func (h *Handler) AddSubmissionComment(ctx context.Context, request openapi.AddS
 	if request.Body == nil {
 		return validationError("тело запроса обязательно"), nil
 	}
+	if request.Body.SubmissionUploadedAt.IsZero() {
+		return validationError("поле submission_uploaded_at обязательно"), nil
+	}
 	comment, err := h.submissions.AddSubmissionComment(ctx, actor, domain.AddCommentInput{
 		SubmissionID:         request.SubmissionId,
 		CommentText:          request.Body.CommentText,
@@ -119,11 +126,9 @@ func (h *Handler) AddSubmissionComment(ctx context.Context, request openapi.AddS
 	if err != nil {
 		return h.fail(err), nil
 	}
-	// Комментарий только что прошёл проверку версии — он относится к актуальной версии.
 	return openapi.AddSubmissionComment201JSONResponse(toTeacherComment(comment, comment.SubmissionUploadedAt)), nil
 }
 
-// contentDisposition — attachment с именем файла; не-ASCII кодируется по RFC 5987 (параметр filename*).
 func contentDisposition(fileName string) string {
 	if v := mime.FormatMediaType("attachment", map[string]string{"filename": fileName}); v != "" {
 		return v

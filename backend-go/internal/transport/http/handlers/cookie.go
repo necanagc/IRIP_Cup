@@ -1,14 +1,11 @@
-package http
+package handlers
 
 import (
-	"encoding/json"
-	"io"
 	"net/http"
 	"strings"
 	"time"
 )
 
-// CookieSettings — параметры HttpOnly-cookie с refresh-токеном (COOKIE_*).
 type CookieSettings struct {
 	Name     string
 	Path     string
@@ -18,7 +15,6 @@ type CookieSettings struct {
 	SameSite string
 }
 
-// refreshCookie — Set-Cookie с новым refresh-токеном.
 func (s CookieSettings) refreshCookie(token string, expiresAt, now time.Time) string {
 	c := s.base()
 	c.Value = token
@@ -27,16 +23,22 @@ func (s CookieSettings) refreshCookie(token string, expiresAt, now time.Time) st
 	return c.String()
 }
 
-// clearCookie — Set-Cookie, удаляющий refresh-токен в браузере.
 func (s CookieSettings) clearCookie() string {
 	c := s.base()
 	c.MaxAge = -1
 	return c.String()
 }
 
+func (s CookieSettings) cookieName() string {
+	if s.Name != "" {
+		return s.Name
+	}
+	return defaultRefreshCookieName
+}
+
 func (s CookieSettings) base() *http.Cookie {
 	return &http.Cookie{
-		Name:     s.Name,
+		Name:     s.cookieName(),
 		Path:     s.Path,
 		Domain:   s.Domain,
 		Secure:   s.Secure,
@@ -54,8 +56,4 @@ func parseSameSite(v string) http.SameSite {
 	default:
 		return http.SameSiteLaxMode
 	}
-}
-
-func jsonEncode(w io.Writer, v any) error {
-	return json.NewEncoder(w).Encode(v)
 }

@@ -94,7 +94,7 @@ func TestAuthenticateAuthorize(t *testing.T) {
 	r.GET("/api/v1/health", ok)
 	r.GET("/api/v1/admin/stats", ok)
 	r.GET("/api/v1/submissions/:submissionId", ok)
-	r.GET("/api/v1/unlisted", ok) // маршрута нет в контракте
+	r.GET("/api/v1/unlisted", ok)
 
 	tests := []struct {
 		name, path, auth string

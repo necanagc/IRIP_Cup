@@ -12,12 +12,8 @@ import (
 	"golang.org/x/crypto/argon2"
 )
 
-// ErrMalformedHash — сохранённый хеш не в формате PHC Argon2id.
 var ErrMalformedHash = errors.New("security: malformed argon2id hash")
 
-// ArgonHasher хеширует пароли Argon2id и хранит их в PHC-формате
-// $argon2id$v=19$m=<memory>,t=<iterations>,p=<parallelism>$<salt>$<hash>.
-// Параметры лежат в самой строке, поэтому смена ARGON_* не ломает старые пароли.
 type ArgonHasher struct {
 	memory      uint32
 	iterations  uint32
@@ -51,7 +47,6 @@ func (h *ArgonHasher) Hash(password string) (string, error) {
 	), nil
 }
 
-// Verify сравнивает пароль с хешем за постоянное время.
 func (h *ArgonHasher) Verify(password, encodedHash string) (bool, error) {
 	p, err := parsePHC(encodedHash)
 	if err != nil {
@@ -82,12 +77,15 @@ func parsePHC(encoded string) (phcParams, error) {
 	if _, err := fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &p.memory, &p.iterations, &p.parallelism); err != nil {
 		return phcParams{}, ErrMalformedHash
 	}
-	var err error
-	if p.salt, err = base64.RawStdEncoding.DecodeString(parts[4]); err != nil || len(p.salt) == 0 {
+	salt, err := base64.RawStdEncoding.DecodeString(parts[4])
+	if err != nil || len(salt) == 0 {
 		return phcParams{}, ErrMalformedHash
 	}
-	if p.key, err = base64.RawStdEncoding.DecodeString(parts[5]); err != nil || len(p.key) == 0 {
+	key, err := base64.RawStdEncoding.DecodeString(parts[5])
+	if err != nil || len(key) == 0 {
 		return phcParams{}, ErrMalformedHash
 	}
+	p.salt = salt
+	p.key = key
 	return p, nil
 }

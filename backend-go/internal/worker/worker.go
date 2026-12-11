@@ -12,8 +12,6 @@ import (
 
 var errNilDependencies = errors.New("worker dependencies must not be nil")
 
-// Worker управляет пулом фоновых горутин, которые забирают задачи из Redis
-// и координируют асинхронный ИИ-анализ сдач и черновиков.
 type Worker struct {
 	db     domain.DBRepository
 	files  domain.FileRepository
@@ -52,8 +50,6 @@ func NewWorker(
 	return w
 }
 
-// Run запускает concurrency горутин-воркеров и блокируется до отмены ctx
-// и корректного завершения всех активных обработчиков (graceful shutdown).
 func (w *Worker) Run(ctx context.Context) error {
 	if w.db == nil || w.files == nil || w.redis == nil || w.ml == nil {
 		return errNilDependencies
@@ -108,8 +104,6 @@ func (w *Worker) workerLoop(ctx context.Context, workerID int) {
 	}
 }
 
-// processJobSafe служит границей безопасности при выполнении задачи: перехватывает паники,
-// чтобы ошибка в одном документе не остановила воркер, и маршрутизирует по job.Kind.
 func (w *Worker) processJobSafe(ctx context.Context, job domain.AIJob, log *zap.Logger) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -128,7 +122,6 @@ func (w *Worker) processJobSafe(ctx context.Context, job domain.AIJob, log *zap.
 	}
 }
 
-// failJobAfterPanic не даёт задаче после паники навсегда остаться в статусе queued.
 func (w *Worker) failJobAfterPanic(ctx context.Context, job domain.AIJob, log *zap.Logger) {
 	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), w.cfg.CleanupTimeout)
 	defer cancel()
@@ -168,8 +161,6 @@ func (w *Worker) failJobAfterPanic(ctx context.Context, job domain.AIJob, log *z
 	}
 }
 
-// requeueJob возвращает прерванную при остановке задачу обратно в Redis,
-// чтобы она не потерялась в статусе queued.
 func (w *Worker) requeueJob(ctx context.Context, job domain.AIJob, log *zap.Logger) {
 	requeueCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), w.cfg.CleanupTimeout)
 	defer cancel()
@@ -179,7 +170,6 @@ func (w *Worker) requeueJob(ctx context.Context, job domain.AIJob, log *zap.Logg
 	}
 }
 
-// sleepWithContext выполняет паузу, которая немедленно прерывается при отмене контекста.
 func sleepWithContext(ctx context.Context, d time.Duration) bool {
 	if d <= 0 {
 		return ctx.Err() == nil

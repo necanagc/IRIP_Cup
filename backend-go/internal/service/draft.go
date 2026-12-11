@@ -5,15 +5,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
-// CreateDraftCheck запускает черновую проверку без сохранения работы в PostgreSQL.
-//   - gost_only: синхронно, без Redis (expires_at = nil, без ИИ-отчёта);
-//   - ai_only, gost_and_ai: результат живёт в Redis с TTL, ИИ-анализ выполняет воркер.
-//     Если Redis недоступен — ответ без сохранения, ai_report.status = unavailable.
 func (s *SubmissionService) CreateDraftCheck(ctx context.Context, actor domain.Actor, input domain.DraftCheckInput) (domain.DraftCheck, error) {
 	if !input.Mode.Valid() {
 		return domain.DraftCheck{}, fmt.Errorf("%w: неизвестный режим проверки", domain.ErrValidation)
@@ -28,7 +25,7 @@ func (s *SubmissionService) CreateDraftCheck(ctx context.Context, actor domain.A
 		OwnerUserID: actor.UserID,
 		Mode:        input.Mode,
 		FileName:    fileName,
-		CreatedAt:   s.now().UTC(),
+		CreatedAt:   time.Now().UTC(),
 	}
 
 	if input.Mode.NeedsGost() {
@@ -53,7 +50,6 @@ func (s *SubmissionService) CreateDraftCheck(ctx context.Context, actor domain.A
 	return s.queueDraftAI(ctx, check, text), nil
 }
 
-// GetDraftCheck возвращает черновую проверку только её владельцу (защита от IDOR).
 func (s *SubmissionService) GetDraftCheck(ctx context.Context, actor domain.Actor, checkID uuid.UUID) (domain.DraftCheck, error) {
 	check, err := s.redis.GetDraftCheck(ctx, checkID)
 	if errors.Is(err, domain.ErrNotFound) {
@@ -69,8 +65,6 @@ func (s *SubmissionService) GetDraftCheck(ctx context.Context, actor domain.Acto
 	return check, nil
 }
 
-// queueDraftAI сохраняет черновик и текст в Redis и ставит ИИ-задачу.
-// Любой сбой Redis деградирует ответ до ai_report.status = unavailable без expires_at.
 func (s *SubmissionService) queueDraftAI(ctx context.Context, check domain.DraftCheck, text string) domain.DraftCheck {
 	expiresAt := check.CreatedAt.Add(s.draftTTL)
 	queued := check
@@ -84,9 +78,12 @@ func (s *SubmissionService) queueDraftAI(ctx context.Context, check domain.Draft
 	if err := s.redis.SaveDraftCheck(ctx, queued, s.draftTTL); err != nil {
 		return s.draftAIUnavailable(ctx, check, err)
 	}
-	job := domain.AIJob{Kind: domain.AIJobKindDraft, DraftCheckID: &check.ID}
+	job := domain.AIJob{
+		Kind:         domain.AIJobKindDraft,
+		DraftCheckID: &check.ID,
+	}
 	if err := s.redis.EnqueueAIJob(ctx, job); err != nil {
-		// Черновик уже сохранён: фиксируем в нём недоступность ИИ, чтобы опрос не висел в queued.
+		// Черновик уже в Redis: помечаем ИИ недоступным, чтобы опрос не висел в queued.
 		unavailable := s.draftAIUnavailable(ctx, check, err)
 		if err := s.redis.UpdateDraftCheckAI(ctx, check.ID, *unavailable.AiReport); err == nil {
 			unavailable.ExpiresAt = &expiresAt

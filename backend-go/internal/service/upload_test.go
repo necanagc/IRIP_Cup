@@ -9,9 +9,12 @@ import (
 	"testing"
 )
 
-var testLimits = domain.UploadLimits{MaxFileBytes: 1 << 20, MaxXMLBytes: 1 << 20, MaxZipFiles: 10}
+var testLimits = domain.UploadLimits{
+	MaxFileBytes: 1 << 20,
+	MaxXMLBytes:  1 << 20,
+	MaxZipFiles:  10,
+}
 
-// buildZip собирает zip-архив из пар имя → содержимое.
 func buildZip(t *testing.T, parts map[string]string) []byte {
 	t.Helper()
 	var buf bytes.Buffer

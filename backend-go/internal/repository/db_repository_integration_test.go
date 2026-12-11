@@ -1,6 +1,5 @@
 //go:build integration
 
-// Интеграционные тесты репозитория на реальном PostgreSQL с применёнными миграциями.
 // Запуск: TEST_POSTGRES_DSN=postgres://user:pass@localhost:5432/db go test -tags integration ./internal/repository/
 package repository
 
@@ -46,7 +45,7 @@ func setup(t *testing.T) itEnv {
 	t.Cleanup(func() {
 		defer pool.Close()
 		ctx := context.Background()
-		// Порядок важен: комментарии держат преподавателей (RESTRICT), сдачи — топик.
+		// Порядок удаления важен из-за FK RESTRICT на teachers и topics.
 		for _, q := range []struct {
 			sql string
 			arg any
@@ -80,13 +79,27 @@ func (e itEnv) user(t *testing.T, role domain.UserRole) domain.User {
 
 func (e itEnv) upload(t *testing.T, studentID uuid.UUID, gost domain.GostStatus) domain.UpsertSubmissionResult {
 	t.Helper()
-	res, err := e.repo.UpsertSubmissionWithReport(context.Background(),
-		domain.Submission{StudentID: studentID, TopicID: e.topicID, FileName: "work.docx",
-			FileFormat: domain.FileFormatDocx, StorageRef: uuid.NewString() + ".docx"},
+	res, err := e.repo.UpsertSubmissionWithReport(
+		context.Background(),
+		domain.Submission{
+			StudentID:  studentID,
+			TopicID:    e.topicID,
+			FileName:   "work.docx",
+			FileFormat: domain.FileFormatDocx,
+			StorageRef: uuid.NewString() + ".docx",
+		},
 		domain.CheckReport{
-			Gost: domain.GostReport{Status: gost, Issues: []domain.GostIssue{{RuleCode: "R1", Severity: domain.SeverityWarning, Message: "m"}}},
-			AI:   domain.NewQueuedAiReport(),
-		})
+			Gost: domain.GostReport{
+				Status: gost,
+				Issues: []domain.GostIssue{{
+					RuleCode: "R1",
+					Severity: domain.SeverityWarning,
+					Message:  "m",
+				}},
+			},
+			AI: domain.NewQueuedAiReport(),
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +109,8 @@ func (e itEnv) upload(t *testing.T, studentID uuid.UUID, gost domain.GostStatus)
 func TestSubmissionLifecycle(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
-	student, teacher := e.user(t, domain.RoleStudent), e.user(t, domain.RoleTeacher)
+	student := e.user(t, domain.RoleStudent)
+	teacher := e.user(t, domain.RoleTeacher)
 
 	first := e.upload(t, student.ID, domain.GostStatusWarnings)
 	if first.ReplacedStorageRef != nil || first.Submission.UploadCount != 1 || first.Submission.Status != domain.SubmissionStatusPending {
@@ -106,9 +120,10 @@ func TestSubmissionLifecycle(t *testing.T) {
 		t.Fatalf("warnings count = %d", first.Report.Gost.WarningsCount)
 	}
 
-	// Комментарий к актуальной версии переводит работу в evaluated.
 	comment, err := e.repo.AddTeacherComment(ctx, domain.TeacherComment{
-		SubmissionID: first.Submission.ID, TeacherID: teacher.ID, CommentText: "ok",
+		SubmissionID:         first.Submission.ID,
+		TeacherID:            teacher.ID,
+		CommentText:          "ok",
 		SubmissionUploadedAt: first.Submission.UploadedAt,
 	})
 	if err != nil {
@@ -118,7 +133,6 @@ func TestSubmissionLifecycle(t *testing.T) {
 		t.Fatalf("teacher name = %q", comment.TeacherDisplayName)
 	}
 
-	// Перезагрузка: тот же id, счётчик +1, статус снова pending, старый файл к удалению.
 	time.Sleep(5 * time.Millisecond)
 	second := e.upload(t, student.ID, domain.GostStatusPassed)
 	if second.Submission.ID != first.Submission.ID || second.Submission.UploadCount != 2 ||
@@ -127,19 +141,33 @@ func TestSubmissionLifecycle(t *testing.T) {
 		t.Fatalf("unexpected re-upload: %+v", second)
 	}
 
-	// Комментарий к устаревшей версии — 409.
 	_, err = e.repo.AddTeacherComment(ctx, domain.TeacherComment{
-		SubmissionID: first.Submission.ID, TeacherID: teacher.ID, CommentText: "late",
+		SubmissionID:         first.Submission.ID,
+		TeacherID:            teacher.ID,
+		CommentText:          "late",
 		SubmissionUploadedAt: first.Submission.UploadedAt,
 	})
 	if !errors.Is(err, domain.ErrVersionConflict) {
 		t.Fatalf("err = %v, want ErrVersionConflict", err)
 	}
 
-	// Результат ИИ для старой версии игнорируется, для актуальной — сохраняется.
-	score, band, conf, model := 0.42, domain.AiBandReview, domain.AiConfidenceNormal, "m-1"
-	done := domain.AiReport{Status: domain.MlStatusDone, AiProbabilityScore: &score, Band: &band,
-		Confidence: &conf, ModelVersion: &model, FlaggedChunks: []domain.FlaggedChunk{{StartChar: 0, EndChar: 5, Quote: "abc", AiProbability: 0.9}}}
+	score := 0.42
+	band := domain.AiBandReview
+	conf := domain.AiConfidenceNormal
+	model := "m-1"
+	done := domain.AiReport{
+		Status:             domain.MlStatusDone,
+		AiProbabilityScore: &score,
+		Band:               &band,
+		Confidence:         &conf,
+		ModelVersion:       &model,
+		FlaggedChunks: []domain.FlaggedChunk{{
+			StartChar:     0,
+			EndChar:       5,
+			Quote:         "abc",
+			AiProbability: 0.9,
+		}},
+	}
 	if ok, err := e.repo.SaveSubmissionAIResult(ctx, first.Submission.ID, first.Submission.UploadedAt, done); err != nil || ok {
 		t.Fatalf("stale AI result applied: ok=%v err=%v", ok, err)
 	}
@@ -157,8 +185,7 @@ func TestSubmissionLifecycle(t *testing.T) {
 		t.Fatalf("unexpected detail: %+v", detail)
 	}
 
-	// Список и статистика по группе.
-	e.user(t, domain.RoleStudent) // студент той же группы без сдачи
+	e.user(t, domain.RoleStudent)
 	ungraded := domain.DisplayStatusUngraded
 	items, err := e.repo.ListStudentSubmissions(ctx, e.topicID, domain.SubmissionFilter{GroupName: &e.group})
 	if err != nil || len(items) != 2 {
@@ -201,7 +228,6 @@ func TestRefreshTokenRotation(t *testing.T) {
 	if err := e.repo.RotateRefreshToken(ctx, oldHash, domain.RefreshToken{UserID: u.ID, TokenHash: newHash, ExpiresAt: time.Now().Add(time.Hour)}); err != nil {
 		t.Fatal(err)
 	}
-	// Повторная ротация того же токена (например, гонка двух вкладок) — отказ.
 	err := e.repo.RotateRefreshToken(ctx, oldHash, domain.RefreshToken{UserID: u.ID, TokenHash: hash(), ExpiresAt: time.Now().Add(time.Hour)})
 	if !errors.Is(err, domain.ErrRefreshTokenInvalid) {
 		t.Fatalf("err = %v, want ErrRefreshTokenInvalid", err)
@@ -218,7 +244,6 @@ func TestRefreshTokenRotation(t *testing.T) {
 	}
 }
 
-// hash — случайный SHA-256 hex, как у настоящих refresh-токенов.
 func hash() string {
 	sum := sha256.Sum256([]byte(uuid.NewString()))
 	return hex.EncodeToString(sum[:])

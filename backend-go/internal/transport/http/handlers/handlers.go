@@ -1,16 +1,14 @@
-package http
+package handlers
 
 import (
 	"backend-go/internal/domain"
 	"backend-go/internal/gen/openapi"
 	"context"
 	"errors"
-	"time"
 
 	"go.uber.org/zap"
 )
 
-// HandlerParams — зависимости HTTP-обработчиков.
 type HandlerParams struct {
 	Auth           domain.AuthService
 	Submissions    domain.SubmissionService
@@ -20,8 +18,6 @@ type HandlerParams struct {
 	Logger         *zap.Logger
 }
 
-// Handler реализует openapi.StrictServerInterface. Методы разнесены по файлам *_handlers.go
-// по группам эндпоинтов; ошибки сервисов переводятся в ответы в errors.go.
 type Handler struct {
 	auth           domain.AuthService
 	submissions    domain.SubmissionService
@@ -29,7 +25,6 @@ type Handler struct {
 	cookie         CookieSettings
 	maxUploadBytes int64
 	logger         *zap.Logger
-	now            func() time.Time
 }
 
 var _ openapi.StrictServerInterface = (*Handler)(nil)
@@ -42,7 +37,6 @@ func NewHandler(p HandlerParams) *Handler {
 		cookie:         p.Cookie,
 		maxUploadBytes: p.MaxUploadBytes,
 		logger:         p.Logger,
-		now:            time.Now,
 	}
 }
 

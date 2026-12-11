@@ -11,7 +11,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// GetSubmissionForAI возвращает сдачу (с ключом файла и версией) для ИИ-воркера.
 func (r *DbRepository) GetSubmissionForAI(ctx context.Context, submissionID uuid.UUID) (domain.Submission, error) {
 	s, err := scanSubmission(r.db.QueryRow(ctx,
 		`SELECT `+submissionColumns+` FROM submissions s WHERE s.id = $1`, submissionID))
@@ -21,9 +20,6 @@ func (r *DbRepository) GetSubmissionForAI(ctx context.Context, submissionID uuid
 	return s, nil
 }
 
-// SaveSubmissionAIResult сохраняет итог ИИ-анализа, только если сдача не была перезагружена
-// с момента постановки задачи (uploaded_at совпадает). Статус pending переводится в checked,
-// evaluated не перезаписывается. Возвращает false, если результат устарел.
 func (r *DbRepository) SaveSubmissionAIResult(ctx context.Context, submissionID uuid.UUID, expectedUploadedAt time.Time, report domain.AiReport) (bool, error) {
 	chunks, err := json.Marshal(nonNil(report.FlaggedChunks))
 	if err != nil {
@@ -48,7 +44,8 @@ func (r *DbRepository) SaveSubmissionAIResult(ctx context.Context, submissionID 
 		if err != nil {
 			return err
 		}
-		if applied = tag.RowsAffected() == 1; !applied {
+		applied = tag.RowsAffected() == 1
+		if !applied {
 			return nil
 		}
 		_, err = tx.Exec(ctx,

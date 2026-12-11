@@ -6,7 +6,6 @@ import (
 	"fmt"
 )
 
-// UpsertGostProfile создаёт профиль или обновляет имя, кафедру и YAML-правила существующего (по коду).
 func (r *DbRepository) UpsertGostProfile(ctx context.Context, profile domain.GostProfile) error {
 	_, err := r.db.Exec(ctx, `
 		INSERT INTO gost_profiles (code, name, department, yaml_rules)
@@ -17,12 +16,11 @@ func (r *DbRepository) UpsertGostProfile(ctx context.Context, profile domain.Gos
 		    yaml_rules = EXCLUDED.yaml_rules`,
 		profile.Code, profile.Name, profile.Department, profile.YAMLRules)
 	if err != nil {
-		return fmt.Errorf("upsert gost profile: %w", err)
+		return fmt.Errorf("upsert gost profile: %w", mapDBError(err))
 	}
 	return nil
 }
 
-// GetCurrentTopic возвращает единственный учебный топик MVP вместе с профилем ГОСТ.
 func (r *DbRepository) GetCurrentTopic(ctx context.Context) (domain.Topic, error) {
 	var t domain.Topic
 	p := &t.GostProfile
@@ -35,7 +33,7 @@ func (r *DbRepository) GetCurrentTopic(ctx context.Context) (domain.Topic, error
 	).Scan(&t.ID, &t.Title, &t.GostProfileID, &t.DeadlineAt, &t.CreatedAt,
 		&p.ID, &p.Code, &p.Name, &p.Department, &p.YAMLRules, &p.UpdatedAt)
 	if err != nil {
-		return domain.Topic{}, fmt.Errorf("get current topic: %w", notFound(err))
+		return domain.Topic{}, fmt.Errorf("get current topic: %w", mapDBError(err))
 	}
 	return t, nil
 }
