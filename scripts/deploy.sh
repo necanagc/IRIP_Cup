@@ -28,7 +28,8 @@ if docker ps -q -f name=^gostcontrol_db$ | grep -q .; then
 fi
 
 COMPOSE=(docker compose --env-file .env -f docker-compose.yml -f docker-compose.prod.yml)
-"${COMPOSE[@]}" up --build -d --wait --remove-orphans
+"${COMPOSE[@]}" up --build -d --remove-orphans
+"${COMPOSE[@]}" up -d --wait --no-deps angie
 docker exec gostcontrol_angie angie -s reload
 
 curl -fsS http://127.0.0.1:8080/api/v1/health
