@@ -9,18 +9,16 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// GetAdminDashboardStats возвращает счётчики по всем студентам (Overall) и по группам
-// (group_name ASC). Проценты считает сервис; здесь AverageAiPercent — средняя вероятность
-// ИИ в долях (0..1) по проверкам со статусом done, nil при пустой выборке.
+// AverageAiPercent возвращается в долях 0..1; в проценты переводит сервис.
 func (r *DbRepository) GetAdminDashboardStats(ctx context.Context, topicID uuid.UUID) (domain.AdminDashboardStats, error) {
 	var stats domain.AdminDashboardStats
 	err := r.db.QueryRow(ctx, `SELECT id, title, deadline_at FROM topics WHERE id = $1`, topicID).
 		Scan(&stats.TopicID, &stats.TopicTitle, &stats.DeadlineAt)
 	if err != nil {
-		return domain.AdminDashboardStats{}, fmt.Errorf("get admin stats: %w", notFound(err))
+		return domain.AdminDashboardStats{}, fmt.Errorf("get admin stats: %w", mapDBError(err))
 	}
 
-	// Пустой набор группировки () даёт итоговую строку даже при отсутствии студентов.
+	// GROUPING SETS (()) даёт итоговую строку даже при отсутствии студентов.
 	rows, err := r.db.Query(ctx, `
 		SELECT GROUPING(u.group_name) = 1 AS is_total,
 		       coalesce(u.group_name, ''),
@@ -37,7 +35,7 @@ func (r *DbRepository) GetAdminDashboardStats(ctx context.Context, topicID uuid.
 		GROUP BY GROUPING SETS ((u.group_name), ())
 		ORDER BY is_total DESC, u.group_name`, topicID)
 	if err != nil {
-		return domain.AdminDashboardStats{}, fmt.Errorf("get admin stats: %w", err)
+		return domain.AdminDashboardStats{}, fmt.Errorf("get admin stats: %w", mapDBError(err))
 	}
 
 	stats.Groups = []domain.GroupStats{}
@@ -58,7 +56,7 @@ func (r *DbRepository) GetAdminDashboardStats(ctx context.Context, topicID uuid.
 			return nil
 		})
 	if err != nil {
-		return domain.AdminDashboardStats{}, fmt.Errorf("get admin stats: %w", err)
+		return domain.AdminDashboardStats{}, fmt.Errorf("get admin stats: %w", mapDBError(err))
 	}
 	return stats, nil
 }

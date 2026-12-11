@@ -19,10 +19,6 @@ const reportColumns = `r.id, r.submission_id, r.gost_status, r.gost_errors_json,
 	r.ai_probability_score, r.ai_band, r.ai_confidence, r.ml_model_version, r.ml_message,
 	r.flagged_chunks_json, r.created_at, r.updated_at`
 
-// UpsertSubmissionWithReport создаёт сдачу или перезаписывает существующую (одна на студента
-// в топике) вместе с отчётом проверки в одной транзакции. Время загрузки ставит БД (точность — мс),
-// счётчик загрузок увеличивается, статус сбрасывается в pending.
-// ReplacedStorageRef — ключ прежнего файла, который нужно удалить из хранилища.
 func (r *DbRepository) UpsertSubmissionWithReport(ctx context.Context, sub domain.Submission, report domain.CheckReport) (domain.UpsertSubmissionResult, error) {
 	var res domain.UpsertSubmissionResult
 	err := r.inTx(ctx, func(tx pgx.Tx) error {
@@ -81,8 +77,6 @@ func (r *DbRepository) GetSubmissionByID(ctx context.Context, submissionID uuid.
 	return d, nil
 }
 
-// ListStudentSubmissions возвращает всех студентов со статусом их сдачи в топике
-// (студенты без сдачи — со всеми полями сдачи равными nil). Сортировка: группа, имя.
 func (r *DbRepository) ListStudentSubmissions(ctx context.Context, topicID uuid.UUID, filter domain.SubmissionFilter) ([]domain.StudentSubmissionItem, error) {
 	query := `
 		SELECT u.id, u.display_name, coalesce(u.group_name, ''),
@@ -104,7 +98,7 @@ func (r *DbRepository) ListStudentSubmissions(ctx context.Context, topicID uuid.
 
 	rows, err := r.db.Query(ctx, query, topicID, filter.GroupName)
 	if err != nil {
-		return nil, fmt.Errorf("list student submissions: %w", err)
+		return nil, fmt.Errorf("list student submissions: %w", mapDBError(err))
 	}
 	items, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.StudentSubmissionItem, error) {
 		var it domain.StudentSubmissionItem
@@ -114,14 +108,11 @@ func (r *DbRepository) ListStudentSubmissions(ctx context.Context, topicID uuid.
 		return it, err
 	})
 	if err != nil {
-		return nil, fmt.Errorf("list student submissions: %w", err)
+		return nil, fmt.Errorf("list student submissions: %w", mapDBError(err))
 	}
 	return items, nil
 }
 
-// AddTeacherComment сохраняет комментарий и переводит сдачу в статус evaluated.
-// Если студент перезагрузил работу после того, как преподаватель её открыл
-// (uploaded_at не совпадает), возвращает domain.ErrVersionConflict.
 func (r *DbRepository) AddTeacherComment(ctx context.Context, comment domain.TeacherComment) (domain.TeacherComment, error) {
 	var saved domain.TeacherComment
 	err := r.inTx(ctx, func(tx pgx.Tx) error {
@@ -130,7 +121,7 @@ func (r *DbRepository) AddTeacherComment(ctx context.Context, comment domain.Tea
 			`SELECT uploaded_at FROM submissions WHERE id = $1 FOR UPDATE`, comment.SubmissionID,
 		).Scan(&current.UploadedAt)
 		if err != nil {
-			return notFound(err)
+			return mapDBError(err)
 		}
 		if !current.UploadedAt.Equal(comment.SubmissionUploadedAt) {
 			return domain.ErrVersionConflict
@@ -179,10 +170,11 @@ func (r *DbRepository) getSubmissionDetail(ctx context.Context, where string, ar
 		&rep.AiScore, &rep.AiBand, &rep.AiConfidence, &rep.ModelVersion, &rep.MlMessage,
 		&rep.FlaggedChunks, &rep.CreatedAt, &rep.UpdatedAt)
 	if err != nil {
-		return domain.SubmissionDetail{}, notFound(err)
+		return domain.SubmissionDetail{}, mapDBError(err)
 	}
 	d.Student.ID = s.StudentID
-	if d.Report, err = rep.toDomain(); err != nil {
+	d.Report, err = rep.toDomain()
+	if err != nil {
 		return domain.SubmissionDetail{}, err
 	}
 
@@ -194,7 +186,7 @@ func (r *DbRepository) getSubmissionDetail(ctx context.Context, where string, ar
 		WHERE c.submission_id = $1
 		ORDER BY c.created_at, c.id`, s.ID)
 	if err != nil {
-		return domain.SubmissionDetail{}, err
+		return domain.SubmissionDetail{}, mapDBError(err)
 	}
 	d.Comments, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.TeacherComment, error) {
 		var c domain.TeacherComment
@@ -202,17 +194,16 @@ func (r *DbRepository) getSubmissionDetail(ctx context.Context, where string, ar
 			&c.CommentText, &c.SubmissionUploadedAt, &c.CreatedAt)
 		return c, err
 	})
-	return d, err
+	return d, mapDBError(err)
 }
 
 func scanSubmission(row pgx.Row) (domain.Submission, error) {
 	var s domain.Submission
 	err := row.Scan(&s.ID, &s.StudentID, &s.TopicID, &s.FileName, &s.FileFormat, &s.StorageRef,
 		&s.Status, &s.UploadCount, &s.UploadedAt, &s.CreatedAt, &s.UpdatedAt)
-	return s, notFound(err)
+	return s, mapDBError(err)
 }
 
-// upsertReport создаёт или полностью перезаписывает отчёт проверки сдачи.
 func upsertReport(ctx context.Context, q querier, report domain.CheckReport) (domain.CheckReport, error) {
 	issues, err := json.Marshal(nonNil(report.Gost.Issues))
 	if err != nil {
@@ -249,7 +240,6 @@ func upsertReport(ctx context.Context, q querier, report domain.CheckReport) (do
 	return report, nil
 }
 
-// reportRow — строка check_reports в «сыром» виде (JSON ещё не разобран).
 type reportRow struct {
 	ID            uuid.UUID
 	SubmissionID  uuid.UUID
@@ -293,7 +283,6 @@ func (row reportRow) toDomain() (domain.CheckReport, error) {
 	return rep, nil
 }
 
-// withCounts пересчитывает число ошибок и предупреждений по списку замечаний.
 func withCounts(g domain.GostReport) domain.GostReport {
 	g.Issues = nonNil(g.Issues)
 	g.ErrorsCount, g.WarningsCount = 0, 0
@@ -308,7 +297,6 @@ func withCounts(g domain.GostReport) domain.GostReport {
 	return g
 }
 
-// displayStatusCondition — SQL-условие фильтра по статусу для интерфейса (см. domain.DisplayStatus).
 func displayStatusCondition(status domain.DisplaySubmissionStatus) (string, error) {
 	switch status {
 	case domain.DisplayStatusNotSubmitted:

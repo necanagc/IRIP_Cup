@@ -34,9 +34,6 @@ func (s *ManagementService) GetCurrentTopic(ctx context.Context) (domain.Topic, 
 	return s.db.GetCurrentTopic(ctx)
 }
 
-// GetAdminDashboardStats дополняет счётчики из БД процентами:
-// % сдавших — от числа студентов; % строго соответствующих ГОСТ — от числа сданных;
-// средний % ИИ — по успешно завершённым проверкам. Пустая выборка — nil («Нет данных»).
 func (s *ManagementService) GetAdminDashboardStats(ctx context.Context) (domain.AdminDashboardStats, error) {
 	stats, err := s.db.GetAdminDashboardStats(ctx, domain.DefaultTopicID)
 	if err != nil {
@@ -49,7 +46,7 @@ func (s *ManagementService) GetAdminDashboardStats(ctx context.Context) (domain.
 	return stats, nil
 }
 
-// withPercents ожидает в AverageAiPercent среднюю вероятность ИИ в долях (0..1).
+// Из БД в AverageAiPercent приходит доля 0..1.
 func withPercents(m domain.MetricsSummary) domain.MetricsSummary {
 	m.SubmittedPercent = percent(m.SubmittedCount, m.TotalStudents)
 	m.GostPassedPercent = percent(m.GostPassedCount, m.SubmittedCount)
@@ -68,4 +65,6 @@ func percent(part, total int) *float64 {
 	return &p
 }
 
-func round2(v float64) float64 { return math.Round(v*100) / 100 }
+func round2(v float64) float64 {
+	return math.Round(v*100) / 100
+}

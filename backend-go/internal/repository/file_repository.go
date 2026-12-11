@@ -14,11 +14,9 @@ import (
 	"go.uber.org/zap"
 )
 
-// storageRefPattern — формат ключа файла ({uuid}.docx), совпадает с CHECK в таблице submissions.
-// Ключ генерирует сервер, но проверка исключает выход за пределы каталога хранилища.
+// Формат совпадает с CHECK в submissions и не даёт выйти за baseDir.
 var storageRefPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.docx$`)
 
-// FileRepository хранит файлы сдач в локальном каталоге (STORAGE_LOCAL_DIR).
 type FileRepository struct {
 	baseDir string
 	logger  *zap.Logger
@@ -33,7 +31,6 @@ func NewFileRepository(baseDir string, logger *zap.Logger) *FileRepository {
 	}
 }
 
-// Save пишет файл атомарно: во временный файл, затем rename.
 func (r *FileRepository) Save(_ context.Context, storageRef string, data []byte) error {
 	path, err := r.path(storageRef)
 	if err != nil {
@@ -43,7 +40,7 @@ func (r *FileRepository) Save(_ context.Context, storageRef string, data []byte)
 	if err != nil {
 		return fmt.Errorf("save file: %w", err)
 	}
-	defer func() { _ = os.Remove(tmp.Name()) }() // no-op после успешного rename
+	defer func() { _ = os.Remove(tmp.Name()) }()
 
 	if _, err := tmp.Write(data); err != nil {
 		_ = tmp.Close()
@@ -70,7 +67,6 @@ func (r *FileRepository) Read(_ context.Context, storageRef string) ([]byte, err
 	return data, nil
 }
 
-// Open открывает файл для потоковой отдачи; вызывающий обязан закрыть ReadCloser.
 func (r *FileRepository) Open(_ context.Context, storageRef string) (io.ReadCloser, int64, error) {
 	path, err := r.path(storageRef)
 	if err != nil {
@@ -88,7 +84,6 @@ func (r *FileRepository) Open(_ context.Context, storageRef string) (io.ReadClos
 	return f, info.Size(), nil
 }
 
-// Delete удаляет файл. Отсутствующий файл — не ошибка.
 func (r *FileRepository) Delete(_ context.Context, storageRef string) error {
 	path, err := r.path(storageRef)
 	if err != nil {

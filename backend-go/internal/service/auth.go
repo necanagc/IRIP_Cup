@@ -20,8 +20,7 @@ type AuthService struct {
 	refreshTTL time.Duration
 	logger     *zap.Logger
 
-	// dummyHash — хеш для проверки пароля несуществующего пользователя: время ответа
-	// не выдаёт, существует ли логин.
+	// Защита от перебора логинов по времени ответа.
 	dummyHash     string
 	dummyHashOnce sync.Once
 }
@@ -72,7 +71,6 @@ func (s *AuthService) Login(ctx context.Context, login, password string) (domain
 	return s.authResult(user, rawRefresh, refresh)
 }
 
-// Refresh обменивает действующий refresh-токен на новую пару (ротация: старый отзывается).
 func (s *AuthService) Refresh(ctx context.Context, rawRefreshToken string) (domain.AuthResult, error) {
 	if rawRefreshToken == "" {
 		return domain.AuthResult{}, domain.ErrRefreshTokenInvalid
@@ -108,7 +106,6 @@ func (s *AuthService) Refresh(ctx context.Context, rawRefreshToken string) (doma
 	return s.authResult(user, rawRefresh, refresh)
 }
 
-// Logout отзывает refresh-токен. Отсутствующий или неизвестный токен — не ошибка.
 func (s *AuthService) Logout(ctx context.Context, rawRefreshToken string) error {
 	if rawRefreshToken == "" {
 		return nil

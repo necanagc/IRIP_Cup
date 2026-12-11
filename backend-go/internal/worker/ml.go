@@ -19,8 +19,6 @@ const (
 	defaultUnavailableMessage = "сервис анализа ИИ временно недоступен"
 )
 
-// analyzeToReport отправляет текст в ML-сервис с ограниченным числом повторов
-// при транзиентных сбоях (транспортные ошибки gRPC или MODEL_UNAVAILABLE) и возвращает готовый AiReport.
 func (w *Worker) analyzeToReport(ctx context.Context, requestID, text string, maxAttempts int, log *zap.Logger) domain.AiReport {
 	if maxAttempts <= 0 {
 		maxAttempts = 1
@@ -74,8 +72,6 @@ func (w *Worker) analyzeToReport(ctx context.Context, requestID, text string, ma
 	return report
 }
 
-// shouldRetryML определяет, имеет ли смысл повторять запрос к ML-сервису
-// (повторяем только транзиентные ошибки и MODEL_UNAVAILABLE; отмену, DeadlineExceeded и InvalidArgument не повторяем).
 func shouldRetryML(res domain.MLAnalyzeResult, err error) bool {
 	if err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
@@ -93,9 +89,7 @@ func shouldRetryML(res domain.MLAnalyzeResult, err error) bool {
 	return res.Status == domain.MLAnalyzeStatusModelUnavailable
 }
 
-// mapAnalyzeResultToReport преобразует технический ответ gRPC ML-сервиса (или ошибку вызова)
-// в доменную модель AiReport с соблюдением инвариантов PostgreSQL (check_reports_ml_state_check)
-// и OpenAPI-контракта.
+// Поля отчёта должны соблюдать check_reports_ml_state_check в PostgreSQL.
 func mapAnalyzeResultToReport(res domain.MLAnalyzeResult, err error) domain.AiReport {
 	if err != nil {
 		return newUnavailableReport("")
@@ -203,12 +197,11 @@ func validConfidence(c *domain.AiConfidence) bool {
 	}
 }
 
-// roundScore4 округляет вероятность ИИ до 4 знаков после запятой (требование OpenAPI).
+// 4 знака по контракту OpenAPI.
 func roundScore4(v float64) float64 {
 	return math.Round(v*10000) / 10000
 }
 
-// clamp01 ограничивает значение вероятности диапазоном [0, 1] и защищает от NaN/Inf.
 func clamp01(v float64) float64 {
 	if math.IsNaN(v) || v < 0 {
 		return 0

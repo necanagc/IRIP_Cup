@@ -13,20 +13,15 @@ const (
 	rolesExtField = "x-roles"
 )
 
-// Access — требования операции к вызывающему.
 type Access struct {
-	RequireBearer bool              // нужен валидный access JWT
-	Roles         []domain.UserRole // допустимые роли; пусто — любая аутентифицированная
+	RequireBearer bool
+	Roles         []domain.UserRole
 }
 
-// AccessPolicy — требования по ключу "METHOD /gin/route/:param".
-// Строится из OpenAPI-контракта: схема безопасности операции и расширение x-roles,
-// поэтому новые эндпоинты получают защиту без правок в коде.
 type AccessPolicy map[string]Access
 
 var pathParamPattern = regexp.MustCompile(`\{([^}/]+)\}`)
 
-// NewAccessPolicy строит политику доступа по спецификации.
 func NewAccessPolicy(spec *openapi3.T) (AccessPolicy, error) {
 	policy := make(AccessPolicy)
 	for path, item := range spec.Paths.Map() {
@@ -42,13 +37,14 @@ func NewAccessPolicy(spec *openapi3.T) (AccessPolicy, error) {
 	return policy, nil
 }
 
-// Lookup возвращает требования для маршрута gin (c.FullPath()).
 func (p AccessPolicy) Lookup(method, route string) (Access, bool) {
 	a, ok := p[routeKey(method, route)]
 	return a, ok
 }
 
-func routeKey(method, route string) string { return method + " " + route }
+func routeKey(method, route string) string {
+	return method + " " + route
+}
 
 func operationAccess(spec *openapi3.T, op *openapi3.Operation) (Access, error) {
 	security := spec.Security

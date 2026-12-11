@@ -13,12 +13,8 @@ import (
 
 const maxFileNameLen = 255
 
-// docxRequiredParts — части, без которых .docx не является документом Word.
 var docxRequiredParts = []string{"[Content_Types].xml", "word/document.xml"}
 
-// validateUpload — граничная проверка загружаемого файла до передачи в модули docx/gost:
-// расширение, размер, корректность zip-контейнера и лимиты против zip-бомб
-// (по заявленным в архиве размерам). Возвращает очищенное имя файла.
 func validateUpload(fileName string, data []byte, limits domain.UploadLimits) (string, error) {
 	name, err := cleanFileName(fileName)
 	if err != nil {
@@ -58,7 +54,6 @@ func validateUpload(fileName string, data []byte, limits domain.UploadLimits) (s
 	return name, nil
 }
 
-// cleanFileName оставляет только базовое имя (без пути клиента) и отбрасывает управляющие символы.
 func cleanFileName(raw string) (string, error) {
 	name := raw
 	if i := strings.LastIndexAny(name, `/\`); i >= 0 {

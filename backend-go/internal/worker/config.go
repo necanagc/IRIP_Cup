@@ -12,12 +12,10 @@ const (
 	defaultMaxBackoff     = 5 * time.Second
 	defaultMLMaxAttempts  = 3
 	defaultMLRetryBackoff = 500 * time.Millisecond
-	defaultMaxTextBytes   = 2 * 1024 * 1024 // Лимит текста для gRPC ML-сервиса (2 МБ)
-	defaultCleanupTimeout = 2 * time.Second // Таймаут на финализацию задач и удаление временного ключа черновика
+	defaultMaxTextBytes   = 2 * 1024 * 1024 // лимит gRPC ML-сервиса
+	defaultCleanupTimeout = 2 * time.Second // на финализацию задачи при shutdown
 )
 
-// TextExtractor извлекает обычный UTF-8 текст из содержимого .docx-файла.
-// Позволяет изолировать пакет worker от конкретной реализации internal/docx.
 type TextExtractor func(data []byte) (string, error)
 
 type Config struct {
@@ -92,7 +90,6 @@ func WithMLRetry(maxAttempts int, baseBackoff time.Duration) Option {
 	}
 }
 
-// defaultTextExtractor используется как заглушка, пока не подключена реализация из internal/docx.
 func defaultTextExtractor(_ []byte) (string, error) {
 	return "", errors.New("docx text extractor is not configured")
 }

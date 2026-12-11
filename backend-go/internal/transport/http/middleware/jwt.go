@@ -12,22 +12,18 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// actorKey — ключ gin-контекста. Строковый, чтобы ctx.Value в обработчиках strict-сервера
-// (им передаётся *gin.Context) находил значение через c.Get.
+// Строковый ключ нужен, чтобы ctx.Value на *gin.Context находил значение через c.Get.
 const actorKey = "auth.actor"
 
-// ActorFromContext возвращает аутентифицированного пользователя запроса.
 func ActorFromContext(ctx context.Context) (domain.Actor, bool) {
 	actor, ok := ctx.Value(actorKey).(domain.Actor)
 	return actor, ok
 }
 
-// Authenticate проверяет access JWT (Authorization: Bearer) для операций, которым он нужен
-// по контракту, и кладёт domain.Actor в контекст. Маршрут без политики отклоняется.
 func Authenticate(policy AccessPolicy, publicKey *rsa.PublicKey) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		route := c.FullPath()
-		if route == "" { // маршрут не найден — ответит gin (404/405)
+		if route == "" { // неизвестный маршрут, gin сам вернёт 404/405
 			c.Next()
 			return
 		}

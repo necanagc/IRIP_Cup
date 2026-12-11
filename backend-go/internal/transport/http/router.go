@@ -34,8 +34,22 @@ func NewRouter(cfg RouterParams) (*gin.Engine, error) {
 	if err := r.SetTrustedProxies([]string{"127.0.0.1", "::1", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"}); err != nil {
 		return nil, fmt.Errorf("set trusted proxies: %w", err)
 	}
-	// Контекст обработчиков (*gin.Context) отменяется вместе с запросом клиента.
+	// Отменяем контекст хендлера при разрыве соединения клиента.
 	r.ContextWithFallback = true
+	r.HandleMethodNotAllowed = true
+
+	r.NoRoute(func(c *gin.Context) {
+		c.JSON(http.StatusNotFound, openapi.ErrorResponse{
+			Code:    openapi.NOTFOUND,
+			Message: domain.ErrNotFound.Error(),
+		})
+	})
+	r.NoMethod(func(c *gin.Context) {
+		c.JSON(http.StatusMethodNotAllowed, openapi.ErrorResponse{
+			Code:    openapi.BADREQUEST,
+			Message: domain.ErrBadRequest.Error(),
+		})
+	})
 
 	r.Use(
 		middleware.Logger(cfg.Logger),
