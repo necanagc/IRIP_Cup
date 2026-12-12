@@ -37,18 +37,19 @@ func validateUpload(fileName string, data []byte, limits domain.UploadLimits) (s
 
 	present := make(map[string]bool, len(archive.File))
 	var xmlBytes uint64
+	maxXML := uint64(limits.MaxXMLBytes)
 	for _, f := range archive.File {
 		zipName := normalizeUploadZipPath(f.Name)
-		present[zipName] = true
+		present[strings.ToLower(zipName)] = true
 		if ext := strings.ToLower(path.Ext(zipName)); ext == ".xml" || ext == ".rels" {
+			if f.UncompressedSize64 > maxXML || xmlBytes > maxXML-f.UncompressedSize64 {
+				return "", fmt.Errorf("%w: превышен допустимый объём XML", domain.ErrInvalidDocx)
+			}
 			xmlBytes += f.UncompressedSize64
 		}
 	}
-	if xmlBytes > uint64(limits.MaxXMLBytes) {
-		return "", fmt.Errorf("%w: превышен допустимый объём XML", domain.ErrInvalidDocx)
-	}
 	for _, part := range docxRequiredParts {
-		if !present[part] {
+		if !present[strings.ToLower(part)] {
 			return "", domain.ErrInvalidDocx
 		}
 	}

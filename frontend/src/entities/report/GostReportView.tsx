@@ -18,12 +18,13 @@ export function GostReportView({ report, compact = false }: GostReportViewProps)
   const meta = statusMap[report.status]
   const [severityFilter, setSeverityFilter] = useState<'all' | IssueSeverity>('all')
 
-  const filteredIssues =
-    severityFilter === 'all'
-      ? report.issues
-      : report.issues.filter((issue) => issue.severity === severityFilter)
-
   const showFilter = report.errors_count > 0 && report.warnings_count > 0
+  const activeFilter = showFilter ? severityFilter : 'all'
+
+  const filteredIssues =
+    activeFilter === 'all'
+      ? report.issues
+      : report.issues.filter((issue) => issue.severity === activeFilter)
 
   return (
     <section aria-label="Отчёт по ГОСТ 7.32" className="space-y-4">
@@ -53,7 +54,7 @@ export function GostReportView({ report, compact = false }: GostReportViewProps)
               onClick={() => setSeverityFilter(item.value)}
               className={cn(
                 'rounded border px-2.5 py-1 text-xs font-medium transition-colors',
-                severityFilter === item.value
+                activeFilter === item.value
                   ? 'border-sdo-blue bg-sdo-blue-tint font-semibold text-sdo-blue'
                   : 'border-sdo-border bg-white text-sdo-muted hover:text-sdo-text',
               )}
@@ -82,7 +83,7 @@ export function GostReportView({ report, compact = false }: GostReportViewProps)
                 </thead>
                 <tbody className="divide-y divide-[#E5E8EB] bg-white">
                   {filteredIssues.map((issue, idx) => (
-                    <tr key={`${issue.rule_code}-${issue.paragraph_index ?? idx}`}>
+                    <tr key={`${issue.rule_code}-${issue.paragraph_index ?? 'doc'}-${idx}`}>
                       <td className="px-4 py-3.5 align-top">
                         <StatusPill tone={issue.severity === 'error' ? 'danger' : 'warning'}>
                           {issue.severity === 'error' ? 'Ошибка' : 'Недочёт'}
@@ -136,7 +137,7 @@ export function GostReportView({ report, compact = false }: GostReportViewProps)
             )}
           >
             {filteredIssues.map((issue, idx) => (
-              <li key={`${issue.rule_code}-${issue.paragraph_index ?? idx}`} className="space-y-2 py-3.5 text-sm first:pt-1 last:pb-1">
+              <li key={`${issue.rule_code}-${issue.paragraph_index ?? 'doc'}-${idx}`} className="space-y-2 py-3.5 text-sm first:pt-1 last:pb-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <StatusPill tone={issue.severity === 'error' ? 'danger' : 'warning'}>
                     {issue.severity === 'error' ? 'Ошибка' : 'Недочёт'}

@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom'
 import * as checksApi from '@/api/checks'
 import { queryKeys } from '@/api/queryKeys'
 import * as topicApi from '@/api/topic'
-import type { DraftCheckMode } from '@/api/types'
+import type { DraftCheckMode, DraftCheckResponse } from '@/api/types'
 import { useAuthActions, useAuthState } from '@/app/auth/useAuth'
 import { AiReportView } from '@/entities/report/AiReportView'
 import { GostReportView } from '@/entities/report/GostReportView'
@@ -33,6 +33,7 @@ export function DraftCheckPage() {
   const checkId = searchParams.get('checkId')
 
   const [modeOverride, setModeOverride] = useState<DraftCheckMode | null>(null)
+  const [inlineReport, setInlineReport] = useState<DraftCheckResponse | null>(null)
 
   const topicQuery = useQuery({
     queryKey: queryKeys.topic,
@@ -68,14 +69,25 @@ export function DraftCheckPage() {
     mutationFn: ({ file, selectedMode }: { file: File; selectedMode: DraftCheckMode }) =>
       checksApi.createDraftCheck(file, selectedMode),
     onSuccess: (data) => {
-      queryClient.setQueryData(queryKeys.draftCheck(data.id), data)
-      setSearchParams({ checkId: data.id }, { replace: true })
+      if (data.expires_at) {
+        setInlineReport(null)
+        queryClient.setQueryData(queryKeys.draftCheck(data.id), data)
+        setSearchParams({ checkId: data.id }, { replace: true })
+        return
+      }
+      setInlineReport(data)
+      setSearchParams({}, { replace: true })
     },
   })
 
+  const clearReport = () => {
+    setInlineReport(null)
+    setSearchParams({}, { replace: true })
+  }
+
   const uploadError = uploadMutation.error ? extractApiError(uploadMutation.error).message : null
-  const checkError = checkQuery.error ? extractApiError(checkQuery.error) : null
-  const report = checkQuery.data
+  const checkError = checkId && checkQuery.error ? extractApiError(checkQuery.error) : null
+  const report = checkId ? checkQuery.data : inlineReport
   const mode = modeOverride ?? report?.mode ?? 'gost_and_ai'
 
   return (
@@ -139,7 +151,7 @@ export function DraftCheckPage() {
               action={
                 <button
                   type="button"
-                  onClick={() => setSearchParams({}, { replace: true })}
+                  onClick={clearReport}
                   className="text-xs font-semibold underline"
                 >
                   Сбросить
@@ -174,7 +186,7 @@ export function DraftCheckPage() {
 
                 <button
                   type="button"
-                  onClick={() => setSearchParams({}, { replace: true })}
+                  onClick={clearReport}
                   className="text-xs font-medium text-sdo-muted hover:text-sdo-text hover:underline"
                 >
                   Очистить

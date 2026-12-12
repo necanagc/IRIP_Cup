@@ -51,6 +51,10 @@ func TestValidateUpload(t *testing.T) {
 		"[Content_Types].xml": "x",
 		"word/document.xml":   strings.Repeat("a", int(testLimits.MaxXMLBytes)+1),
 	})
+	mixedCaseParts := buildZip(t, map[string]string{
+		"[content_types].xml": "<Types/>",
+		"Word/Document.xml":   "<w:document/>",
+	})
 
 	tests := []struct {
 		name     string
@@ -60,6 +64,7 @@ func TestValidateUpload(t *testing.T) {
 		wantName string
 	}{
 		{"ok", "Отчёт.DOCX", docx, nil, "Отчёт.DOCX"},
+		{"case insensitive parts", "work.docx", mixedCaseParts, nil, "work.docx"},
 		{"strips client path", `C:\Users\student\work.docx`, docx, nil, "work.docx"},
 		{"wrong extension", "work.pdf", docx, domain.ErrInvalidFileFormat, ""},
 		{"empty name", "  ", docx, domain.ErrValidation, ""},
