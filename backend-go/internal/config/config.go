@@ -120,7 +120,7 @@ type LoggerConfig struct {
 func NewConfig() (*Config, error) {
 	var cfg Config
 
-	for _, path := range []string{".env", filepath.Join("backend-go", ".env")} {
+	for _, path := range []string{".env", filepath.Join("..", ".env")} {
 		_, err := os.Stat(path)
 		if err == nil {
 			if err := cleanenv.ReadConfig(path, &cfg); err != nil {

@@ -2,6 +2,7 @@ package app
 
 import (
 	"backend-go/internal/config"
+	"backend-go/internal/domain"
 	mlpb "backend-go/internal/gen/proto/ml"
 	"backend-go/internal/repository"
 	"backend-go/internal/repository/storage"
@@ -9,6 +10,7 @@ import (
 	"backend-go/internal/service"
 	mlgrpc "backend-go/internal/transport/grpc"
 	httpapi "backend-go/internal/transport/http"
+	"backend-go/internal/transport/http/handlers"
 	"backend-go/internal/worker"
 	logs "backend-go/pkg/logger"
 	"context"
@@ -142,18 +144,51 @@ func Run(ctx context.Context) error {
 	mlClient := mlgrpc.NewMLClient(mlpb.NewMLServiceClient(mlConn), cfg.ML.GRPCTimeout, logger)
 
 	authSvc := service.NewAuthService(dbRepo, hasher, tokenMgr, cfg.JWT.RefreshTokenTTL, logger)
-	submissionSvc := service.NewSubmissionService(dbRepo, fileRepo, redisRepo, cfg.Redis.EphemeralCheckTTL, logger)
+	const mb = 1 << 20
+	uploadLimits := domain.UploadLimits{
+		MaxFileBytes: int64(cfg.Docx.MaxUploadMB) * mb,
+		MaxXMLBytes:  int64(cfg.Docx.MaxXMLMB) * mb,
+		MaxZipFiles:  cfg.Docx.MaxZipFiles,
+	}
+	submissionSvc := service.NewSubmissionService(service.SubmissionDeps{
+		DB:    dbRepo,
+		Files: fileRepo,
+		Redis: redisRepo,
+		// Пока docx/gost не подключены, загрузка и черновики возвращают 503.
+		Gost:     nil,
+		Text:     nil,
+		Limits:   uploadLimits,
+		DraftTTL: cfg.Redis.EphemeralCheckTTL,
+		Logger:   logger,
+	})
 	managementSvc := service.NewManagementService(dbRepo, logger)
 
 	aiWorker := worker.NewWorker(dbRepo, fileRepo, redisRepo, mlClient, cfg.ML.WorkerConcurrency, logger)
 
-	handler := httpapi.NewHandler(authSvc, submissionSvc, managementSvc, logger)
-	router := httpapi.NewRouter(httpapi.RouterParams{
+	handler := handlers.NewHandler(handlers.HandlerParams{
+		Auth:        authSvc,
+		Submissions: submissionSvc,
+		Management:  managementSvc,
+		Cookie: handlers.CookieSettings{
+			Name:     cfg.Cookie.Name,
+			Path:     cfg.Cookie.Path,
+			Domain:   cfg.Cookie.Domain,
+			Secure:   cfg.Cookie.Secure,
+			HTTPOnly: cfg.Cookie.HTTPOnly,
+			SameSite: cfg.Cookie.SameSite,
+		},
+		MaxUploadBytes: uploadLimits.MaxFileBytes,
+		Logger:         logger,
+	})
+	router, err := httpapi.NewRouter(httpapi.RouterParams{
 		Handler:        handler,
 		Logger:         logger,
 		PublicKey:      tokenMgr.PublicKey(),
 		AllowedOrigins: cfg.CORS.AllowedOrigins,
 	})
+	if err != nil {
+		return fmt.Errorf("init http router: %w", err)
+	}
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.HTTPServer.Port,
