@@ -12,6 +12,11 @@ type TextExtractor interface {
 	ExtractText(ctx context.Context, data []byte) (string, error)
 }
 
+// Опциональный комбинированный интерфейс для одного прохода по .docx в режиме gost_and_ai.
+type GostAndTextChecker interface {
+	CheckAndExtractText(ctx context.Context, profile GostProfile, data []byte) (GostReport, string, error)
+}
+
 type UploadLimits struct {
 	MaxFileBytes int64
 	MaxXMLBytes  int64

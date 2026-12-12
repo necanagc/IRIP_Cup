@@ -38,8 +38,9 @@ func validateUpload(fileName string, data []byte, limits domain.UploadLimits) (s
 	present := make(map[string]bool, len(archive.File))
 	var xmlBytes uint64
 	for _, f := range archive.File {
-		present[f.Name] = true
-		if ext := strings.ToLower(path.Ext(f.Name)); ext == ".xml" || ext == ".rels" {
+		zipName := normalizeUploadZipPath(f.Name)
+		present[zipName] = true
+		if ext := strings.ToLower(path.Ext(zipName)); ext == ".xml" || ext == ".rels" {
 			xmlBytes += f.UncompressedSize64
 		}
 	}
@@ -52,6 +53,12 @@ func validateUpload(fileName string, data []byte, limits domain.UploadLimits) (s
 		}
 	}
 	return name, nil
+}
+
+func normalizeUploadZipPath(p string) string {
+	p = strings.ReplaceAll(p, "\\", "/")
+	p = strings.TrimPrefix(p, "/")
+	return path.Clean(p)
 }
 
 func cleanFileName(raw string) (string, error) {

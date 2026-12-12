@@ -98,7 +98,7 @@ type JWTConfig struct {
 type DocxConfig struct {
 	MaxUploadMB     int    `env:"DOCX_MAX_UPLOAD_MB" env-default:"25"`
 	MaxXMLMB        int    `env:"DOCX_MAX_XML_MB" env-default:"50"`
-	MaxZipFiles     int    `env:"DOCX_MAX_ZIP_FILES" env-default:"200"`
+	MaxZipFiles     int    `env:"DOCX_MAX_ZIP_FILES" env-default:"1000"`
 	GostProfilesDir string `env:"GOST_PROFILES_DIR" env-default:"./configs/gost_profiles"`
 }
 

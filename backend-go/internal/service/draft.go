@@ -28,6 +28,21 @@ func (s *SubmissionService) CreateDraftCheck(ctx context.Context, actor domain.A
 		CreatedAt:   time.Now().UTC(),
 	}
 
+	if input.Mode.NeedsGost() && input.Mode.NeedsAI() {
+		if combined, ok := s.gost.(domain.GostAndTextChecker); ok && s.text != nil {
+			topic, err := s.db.GetCurrentTopic(ctx)
+			if err != nil {
+				return domain.DraftCheck{}, err
+			}
+			report, text, err := combined.CheckAndExtractText(ctx, topic.GostProfile, input.Data)
+			if err != nil {
+				return domain.DraftCheck{}, err
+			}
+			check.GostReport = &report
+			return s.queueDraftAI(ctx, check, text), nil
+		}
+	}
+
 	if input.Mode.NeedsGost() {
 		topic, err := s.db.GetCurrentTopic(ctx)
 		if err != nil {
