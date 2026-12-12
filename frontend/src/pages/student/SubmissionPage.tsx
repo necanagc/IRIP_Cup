@@ -1,5 +1,6 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Download } from 'lucide-react'
 import { useState } from 'react'
 import { queryKeys } from '@/api/queryKeys'
 import * as submissionsApi from '@/api/submissions'
@@ -13,14 +14,20 @@ import { studentTabs } from '@/pages/student/studentTabs'
 import { AlertBanner } from '@/shared/components/AlertBanner'
 import { AppShell } from '@/shared/components/AppShell'
 import { FileDropzone } from '@/shared/components/FileDropzone'
+import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
 import { extractApiError } from '@/shared/lib/errors'
 import { formatDateTime, formatDeadline } from '@/shared/lib/format'
+import { useQueuePolling } from '@/shared/lib/polling'
 
 export function SubmissionPage() {
   const { user } = useAuthState()
   const { logout } = useAuthActions()
   const queryClient = useQueryClient()
   const [pendingReplaceFile, setPendingReplaceFile] = useState<File | null>(null)
+  const [downloadError, setDownloadError] = useState<string | null>(null)
+  const [isDownloading, setIsDownloading] = useState(false)
+
+  const [pollInterval, setPollInterval] = useState<number | false>(2000)
 
   const topicQuery = useQuery({
     queryKey: queryKeys.topic,
@@ -30,11 +37,18 @@ export function SubmissionPage() {
   const submissionQuery = useQuery({
     queryKey: queryKeys.mySubmission,
     queryFn: submissionsApi.getMySubmission,
-    refetchInterval: (query) => {
-      const status = query.state.data?.ai_report.status
-      return status === 'queued' ? 2000 : false
-    },
+    refetchInterval: (query) =>
+      query.state.data?.ai_report.status === 'queued' ? pollInterval : false,
   })
+
+  const { refetchInterval, isPollingTimedOut, refreshStatus } = useQueuePolling(
+    submissionQuery.data?.ai_report.status,
+    submissionQuery.refetch,
+  )
+
+  if (pollInterval !== refetchInterval) {
+    setPollInterval(refetchInterval)
+  }
 
   const uploadMutation = useMutation({
     mutationFn: submissionsApi.submitWork,
@@ -50,11 +64,24 @@ export function SubmissionPage() {
   const uploadError = uploadMutation.error ? extractApiError(uploadMutation.error).message : null
 
   const handleFileSelect = (file: File) => {
-    if (submission?.display_status === 'evaluated') {
+    if (submission) {
       setPendingReplaceFile(file)
       return
     }
     uploadMutation.mutate(file)
+  }
+
+  const handleDownload = async () => {
+    if (!submission || isDownloading) return
+    setIsDownloading(true)
+    setDownloadError(null)
+    try {
+      await submissionsApi.downloadSubmissionFile(submission.id, submission.file_name)
+    } catch (err) {
+      setDownloadError(extractApiError(err, 'Не удалось скачать файл').message)
+    } finally {
+      setIsDownloading(false)
+    }
   }
 
   return (
@@ -64,8 +91,12 @@ export function SubmissionPage() {
       userSubtitle={user?.group_name ?? 'Студент'}
       onLogout={logout}
     >
-      <div className="space-y-5">
-        {topic ? (
+      <div className="space-y-6">
+        {topicQuery.isError ? (
+          <AlertBanner variant="error" title="Ошибка" role="alert">
+            {extractApiError(topicQuery.error, 'Не удалось загрузить данные о сроке сдачи').message}
+          </AlertBanner>
+        ) : topic ? (
           <AlertBanner
             variant={isDeadlinePassed ? 'error' : 'deadline'}
             title={topic.title}
@@ -77,61 +108,99 @@ export function SubmissionPage() {
         ) : null}
 
         <div className="grid grid-cols-1 gap-7 lg:grid-cols-[1fr_328px]">
-          <div className="space-y-6 rounded-md border border-[#DEE2E6] bg-white p-5 sm:p-7">
-            <h1 className="text-[22px] font-bold text-[#212529] text-balance">
-              Сдача итоговой работы
-            </h1>
+          <div className="space-y-6">
+            <section className="space-y-5 rounded-md border border-sdo-border bg-white p-5 sm:p-7">
+              <h1 className="text-[22px] font-bold text-sdo-text text-balance">
+                Сдача работы
+              </h1>
 
-            {submissionQuery.isLoading ? (
-              <p className="text-sm text-[#6C757D]">Загрузка данных о сдаче…</p>
-            ) : submissionQuery.isError ? (
-              <AlertBanner variant="error" title="Ошибка" role="alert">
-                {extractApiError(submissionQuery.error).message}
-              </AlertBanner>
-            ) : null}
+              {submissionQuery.isLoading ? (
+                <LoadingSkeleton lines={4} />
+              ) : submissionQuery.isError ? (
+                <AlertBanner variant="error" title="Ошибка" role="alert">
+                  {extractApiError(submissionQuery.error).message}
+                </AlertBanner>
+              ) : null}
 
-            {submission ? (
-              <div className="space-y-3 rounded-md border border-[#DEE2E6] bg-[#F8F9FA] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="text-sm font-bold text-[#212529]">{submission.file_name}</span>
+              {submission ? (
+                <div className="space-y-3 border-b border-sdo-border pb-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <SubmissionStatusPill status={submission.display_status} />
+                    <button
+                      type="button"
+                      disabled={isDownloading}
+                      onClick={handleDownload}
+                      className="inline-flex h-8 items-center gap-1.5 rounded border border-sdo-border bg-white px-3 text-xs font-semibold text-sdo-text hover:bg-sdo-surface-subtle disabled:opacity-50"
+                    >
+                      <Download className="size-3.5 text-sdo-blue" aria-hidden="true" />
+                      {isDownloading ? 'Скачивание…' : 'Скачать файл'}
+                    </button>
                   </div>
-                  <span className="text-xs text-[#6C757D] tabular-nums">
-                    Загружено: {formatDateTime(submission.uploaded_at)} (попытка №{submission.upload_count})
-                  </span>
-                </div>
-              </div>
-            ) : null}
 
-            <FileDropzone
-              title={submission ? 'Заменить сданную работу (.docx)' : 'Загрузить итоговую работу (.docx)'}
-              hint={
-                submission
-                  ? 'Повторная отправка до дедлайна перезапишет файл и сбросит статус в «Не оценена» · до 25 МБ'
-                  : 'Перетащите файл .docx сюда или выберите на компьютере · до 25 МБ'
-              }
-              buttonLabel={submission ? 'Заменить файл (.docx)' : 'Отправить преподавателю'}
-              disabled={isDeadlinePassed}
-              isLoading={uploadMutation.isPending}
-              externalError={uploadError}
-              onFileSelected={handleFileSelect}
-            />
+                  <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+                    <div>
+                      <dt className="text-xs font-medium text-sdo-muted">Файл</dt>
+                      <dd className="truncate font-semibold text-sdo-text" title={submission.file_name}>
+                        {submission.file_name}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium text-sdo-muted">Дата загрузки</dt>
+                      <dd className="text-sdo-text tabular-nums">{formatDateTime(submission.uploaded_at)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium text-sdo-muted">Попытка</dt>
+                      <dd className="text-sdo-text tabular-nums">№{submission.upload_count}</dd>
+                    </div>
+                  </dl>
+
+                  {downloadError ? (
+                    <p role="alert" className="text-xs font-medium text-sdo-danger">
+                      {downloadError}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <FileDropzone
+                title={submission ? 'Заменить сданную работу (.docx)' : 'Загрузить итоговую работу (.docx)'}
+                hint={
+                  submission
+                    ? 'Новая отправка до срока сдачи заменит текущий файл (до 25 МБ)'
+                    : 'Файл .docx, до 25 МБ'
+                }
+                buttonLabel={submission ? 'Заменить файл (.docx)' : 'Отправить преподавателю'}
+                disabled={isDeadlinePassed}
+                isLoading={uploadMutation.isPending}
+                externalError={uploadError}
+                onFileSelected={handleFileSelect}
+              />
+
+              {!submission && !submissionQuery.isLoading ? (
+                <p className="text-sm text-sdo-muted">
+                  Работа пока не отправлена.
+                </p>
+              ) : null}
+            </section>
 
             {submission ? (
-              <div className="space-y-6 border-t border-[#DEE2E6] pt-6">
+              <section
+                aria-label="Результаты проверки"
+                className="space-y-6 rounded-md border border-sdo-border bg-white p-5 sm:p-7"
+              >
+                <h2 className="text-lg font-bold text-sdo-text">Результаты проверки</h2>
                 <GostReportView report={submission.gost_report} />
-                <AiReportView report={submission.ai_report} />
-              </div>
-            ) : !submissionQuery.isLoading ? (
-              <div className="rounded-md border border-[#DEE2E6] bg-[#F8F9FA] px-4 py-5 text-sm text-[#6C757D] text-pretty">
-                Работа ещё не сдана. Загрузите готовый `.docx` выше — отчёт по ГОСТ 7.32 появится сразу, а ИИ-индикатор догрузится следом.
-              </div>
+                <AiReportView
+                  report={submission.ai_report}
+                  isPollingTimedOut={isPollingTimedOut}
+                  onRefreshStatus={refreshStatus}
+                />
+              </section>
             ) : null}
           </div>
 
-          <aside className="h-fit space-y-4 rounded-md border border-[#DEE2E6] bg-white p-5">
-            <h2 className="text-base font-bold text-[#212529]">Комментарии преподавателя</h2>
+          <aside className="h-fit space-y-4 rounded-md border border-sdo-border bg-white p-5">
+            <h2 className="text-base font-bold text-sdo-text">Комментарии преподавателя</h2>
             <TeacherCommentsList comments={submission?.comments ?? []} />
           </aside>
         </div>
@@ -145,15 +214,19 @@ export function SubmissionPage() {
       >
         <AlertDialog.Portal>
           <AlertDialog.Backdrop className="fixed inset-0 z-40 bg-black/40" />
-          <AlertDialog.Popup className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 space-y-4 rounded-md border border-[#DEE2E6] bg-white p-6 shadow-lg">
-            <AlertDialog.Title className="text-lg font-bold text-[#212529]">
-              Перезаписать оценённую работу?
+          <AlertDialog.Popup className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 space-y-4 rounded-md border border-sdo-border bg-white p-6 shadow-lg">
+            <AlertDialog.Title className="text-lg font-bold text-sdo-text">
+              {submission?.display_status === 'evaluated'
+                ? 'Перезаписать оценённую работу?'
+                : 'Заменить загруженную работу?'}
             </AlertDialog.Title>
-            <AlertDialog.Description className="text-sm text-[#6C757D] text-pretty">
-              Преподаватель уже оценил текущую версию. Если вы загрузите новый файл «{pendingReplaceFile?.name}», старый файл будет заменён, а статус сбросится в «Не оценена».
+            <AlertDialog.Description className="text-sm text-sdo-muted text-pretty">
+              {submission?.display_status === 'evaluated'
+                ? `Преподаватель уже оценил текущую версию. Если вы загрузите новый файл «${pendingReplaceFile?.name}», старый файл будет заменён, а статус сбросится в «Не оценена».`
+                : `Текущий файл «${submission?.file_name}» будет безвозвратно заменён на «${pendingReplaceFile?.name}».`}
             </AlertDialog.Description>
             <div className="flex justify-end gap-2 pt-2">
-              <AlertDialog.Close className="inline-flex h-9 items-center rounded border border-[#CED4DA] bg-white px-4 text-sm font-medium text-[#212529] hover:bg-[#F8F9FA]">
+              <AlertDialog.Close className="inline-flex h-9 items-center rounded border border-sdo-input-border bg-white px-4 text-sm font-medium text-sdo-text hover:bg-sdo-surface">
                 Отмена
               </AlertDialog.Close>
               <button
@@ -163,7 +236,7 @@ export function SubmissionPage() {
                     uploadMutation.mutate(pendingReplaceFile)
                   }
                 }}
-                className="inline-flex h-9 items-center rounded bg-[#2B509A] px-4 text-sm font-semibold text-white hover:bg-[#1F3D7A]"
+                className="inline-flex h-9 items-center rounded bg-sdo-blue px-4 text-sm font-semibold text-white hover:bg-sdo-blue-hover"
               >
                 Перезаписать файл
               </button>

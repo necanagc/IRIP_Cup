@@ -104,11 +104,32 @@ const initialSubmissions: Record<string, SubmissionDetail> = {
     },
     comments: [
       {
+        id: '77777777-7777-4777-8777-777777777700',
+        submission_id: '66666666-6666-4666-8666-666666666601',
+        teacher_id: MOCK_ACCOUNTS.teacher.user.id,
+        teacher_display_name: 'Петров А.С.',
+        comment_text:
+          'По первой версии работы: необходимо исправить левое поле (должно быть 30 мм) и привести шрифт во втором разделе к Times New Roman 14 пт.\nТакже проверьте подписи под рисунками — после номера должно стоять длинное тире, а не пробел.',
+        submission_uploaded_at: '2026-12-06T10:00:00Z',
+        is_for_current_version: false,
+        created_at: '2026-12-07T11:30:00Z',
+      },
+      {
+        id: '77777777-7777-4777-8777-777777777702',
+        submission_id: '66666666-6666-4666-8666-666666666601',
+        teacher_id: MOCK_ACCOUNTS.teacher.user.id,
+        teacher_display_name: 'Петров А.С.',
+        comment_text: 'Замечание по списку литературы: оформите источники по ГОСТ 7.0.100 (пронумеруйте без точек после скобок).',
+        submission_uploaded_at: '2026-12-06T10:00:00Z',
+        is_for_current_version: false,
+        created_at: '2026-12-07T16:45:00Z',
+      },
+      {
         id: '77777777-7777-4777-8777-777777777701',
         submission_id: '66666666-6666-4666-8666-666666666601',
         teacher_id: MOCK_ACCOUNTS.teacher.user.id,
         teacher_display_name: 'Петров А.С.',
-        comment_text: 'Оформление соответствует ГОСТ 7.32. Замечаний нет, работа зачтена.',
+        comment_text: 'Оформление соответствует ГОСТ 7.32. Предыдущие замечания исправлены, работа зачтена.',
         submission_uploaded_at: '2026-12-08T12:15:00Z',
         is_for_current_version: true,
         created_at: '2026-12-08T14:20:00Z',
@@ -209,15 +230,16 @@ export function buildMockDraftReport(fileName: string, mode: DraftCheckMode): St
     gost_report: includeGost
       ? {
           status: 'failed',
-          errors_count: 2,
-          warnings_count: 1,
+          errors_count: 3,
+          warnings_count: 3,
           issues: [
             {
               rule_code: 'GOST_FONT_FAMILY',
               severity: 'error',
               message: 'Шрифт основного текста отличается от Times New Roman 14 пт',
               chapter: '1. Введение',
-              quote: 'В данной курсовой работе рассматривается архитектура автоматизированной системы...',
+              quote:
+                'В данной курсовой работе рассматривается архитектура автоматизированной системы нормоконтроля и её интеграция с учебным порталом.',
               expected: 'Times New Roman, 14 пт',
               actual: 'Arial, 12 пт',
               paragraph_index: 12,
@@ -233,6 +255,17 @@ export function buildMockDraftReport(fileName: string, mode: DraftCheckMode): St
               paragraph_index: 0,
             },
             {
+              rule_code: 'GOST_LINE_SPACING',
+              severity: 'error',
+              message: 'Межстрочный интервал не соответствует полуторному',
+              chapter: '2. Архитектура',
+              quote:
+                'Сервис обработки документов построен по модульному принципу и изолирует разбор XML-структуры от бизнес-логики проверки.',
+              expected: '1.5',
+              actual: '1.15',
+              paragraph_index: 29,
+            },
+            {
               rule_code: 'GOST_CAPTION_DASH',
               severity: 'warning',
               message: 'Отсутствует тире после номера рисунка',
@@ -241,6 +274,26 @@ export function buildMockDraftReport(fileName: string, mode: DraftCheckMode): St
               expected: 'Рисунок 1 — ...',
               actual: 'Рисунок 1 ...',
               paragraph_index: 38,
+            },
+            {
+              rule_code: 'GOST_FIRST_LINE_INDENT',
+              severity: 'warning',
+              message: 'Абзацный отступ отличается от стандартного',
+              chapter: '3. Реализация',
+              quote: 'Для хранения временных проверок используется кэш с ограниченным сроком жизни записей.',
+              expected: '1.25 см',
+              actual: '1.0 см',
+              paragraph_index: 54,
+            },
+            {
+              rule_code: 'GOST_HEADING_DOT',
+              severity: 'warning',
+              message: 'Точка в конце заголовка раздела не допускается',
+              chapter: '4. Заключение',
+              quote: '4. Заключение.',
+              expected: 'Без точки в конце',
+              actual: '4. Заключение.',
+              paragraph_index: 81,
             },
           ],
         }

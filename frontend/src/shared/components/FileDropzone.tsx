@@ -70,19 +70,19 @@ export function FileDropzone({
           handleFile(e.dataTransfer.files[0])
         }}
         className={cn(
-          'flex flex-col gap-4 rounded-lg border-2 border-dashed px-5 py-4 transition-colors sm:flex-row sm:items-center sm:justify-between',
+          'flex flex-col gap-4 rounded-md border px-5 py-4 transition-colors sm:flex-row sm:items-center sm:justify-between',
           isBlocked
-            ? 'border-[#DEE2E6] bg-[#F8F9FA] opacity-70'
+            ? 'border-sdo-border bg-sdo-surface opacity-70'
             : isDragging
-              ? 'border-[#2B509A] bg-[#E8EEF9]'
-              : 'border-[#8EA8DB] bg-[#F4F7FC]',
+              ? 'border-sdo-blue bg-sdo-blue-tint'
+              : 'border-sdo-border bg-sdo-surface',
         )}
       >
         <div className="flex items-start gap-3">
-          <FileUp className="mt-0.5 size-5 shrink-0 text-[#2B509A]" aria-hidden="true" />
+          <FileUp className="mt-0.5 size-5 shrink-0 text-sdo-blue" aria-hidden="true" />
           <div>
-            <p className="text-sm font-semibold text-[#212529] text-balance">{title}</p>
-            <p className="text-xs text-[#6C757D] text-pretty">{hint}</p>
+            <p className="text-sm font-semibold text-sdo-text text-balance">{title}</p>
+            <p className="text-xs text-sdo-muted text-pretty">{hint}</p>
           </div>
         </div>
 
@@ -103,7 +103,7 @@ export function FileDropzone({
             type="button"
             disabled={isBlocked}
             onClick={() => inputRef.current?.click()}
-            className="inline-flex h-10 items-center justify-center rounded-md bg-[#2B509A] px-4 text-sm font-semibold text-white hover:bg-[#1F3D7A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B509A] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-10 items-center justify-center rounded-md bg-sdo-blue px-4 text-sm font-semibold text-white hover:bg-sdo-blue-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sdo-blue disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isLoading ? 'Загрузка…' : buttonLabel}
           </button>
@@ -111,7 +111,7 @@ export function FileDropzone({
       </div>
 
       {displayedError ? (
-        <p id={errorId} role="alert" className="text-xs font-medium text-[#B91C1C]">
+        <p id={errorId} role="alert" className="text-xs font-medium text-sdo-danger">
           {displayedError}
         </p>
       ) : null}

@@ -16,6 +16,7 @@ export const API_BASE_URL = resolveBaseUrl()
 let accessToken: string | null = null
 let onUnauthorizedHandler: (() => void) | null = null
 let refreshInFlight: Promise<string | null> | null = null
+const clonedRequests = new WeakMap<Request, Request>()
 
 export function setAccessToken(token: string | null) {
   accessToken = token
@@ -63,6 +64,11 @@ const authMiddleware: Middleware = {
     if (accessToken) {
       request.headers.set('Authorization', `Bearer ${accessToken}`)
     }
+    try {
+      clonedRequests.set(request, request.clone())
+    } catch {
+      // Ignore if body cannot be cloned in non-standard environments
+    }
     return request
   },
   async onResponse({ request, response }) {
@@ -85,8 +91,9 @@ const authMiddleware: Middleware = {
       return response
     }
 
-    const retried = new Request(request, {
-      headers: new Headers(request.headers),
+    const baseRequest = clonedRequests.get(request) ?? request
+    const retried = new Request(baseRequest, {
+      headers: new Headers(baseRequest.headers),
     })
     retried.headers.set('Authorization', `Bearer ${nextToken}`)
     return fetch(retried)
@@ -108,10 +115,20 @@ export function unwrapOrThrow<T>(
   if (result.data !== undefined) {
     return result.data
   }
-  const errObj = result.error as { code?: string; message?: string } | undefined
-  throw new ApiRequestError(
-    result.response.status,
-    errObj?.code ?? `HTTP_${result.response.status}`,
-    errObj?.message ?? fallbackMessage,
-  )
+  const errObj =
+    result.error && typeof result.error === 'object'
+      ? (result.error as { code?: string; message?: string })
+      : undefined
+  const status = result.response.status
+  let message = errObj?.message
+  if (!message) {
+    if (status === 413) {
+      message = 'Размер файла превышает допустимый лимит (25 МБ)'
+    } else if (status === 503) {
+      message = 'Сервис временно недоступен. Попробуйте позже'
+    } else {
+      message = fallbackMessage
+    }
+  }
+  throw new ApiRequestError(status, errObj?.code ?? `HTTP_${status}`, message)
 }
