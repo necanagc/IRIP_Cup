@@ -14,5 +14,6 @@ deployments/angie/angie.prod.conf
 backend-python/training/data/raw
 backend-python/training/data/processed
 backend-python/training/artifacts
+backend-python/artifacts
 backend-python/models
 data/uploads
