@@ -26,7 +26,7 @@ export function HeaderSdo({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-30 bg-[#2B509A] text-white">
+    <header className="sticky top-0 z-30 bg-sdo-blue text-white">
       <div className="mx-auto flex h-15 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-8">
         <div className="flex items-center gap-8">
           <span className="text-base font-bold tracking-normal whitespace-nowrap">
@@ -61,9 +61,9 @@ export function HeaderSdo({
           ) : null}
 
           {userDisplayName ? (
-            <span className="hidden text-[13px] font-medium text-white/95 sm:inline">
+            <span className="hidden max-w-xs truncate text-[13px] font-medium text-white/95 sm:inline">
               {userDisplayName}
-              {userSubtitle ? ` · ${userSubtitle}` : ''}
+              {userSubtitle ? ` (${userSubtitle})` : ''}
             </span>
           ) : null}
 
@@ -92,7 +92,7 @@ export function HeaderSdo({
       </div>
 
       {mobileMenuOpen ? (
-        <div className="border-t border-white/15 bg-[#1F3D7A] px-4 py-3 md:hidden">
+        <div className="border-t border-white/15 bg-sdo-blue-hover px-4 py-3 md:hidden">
           {userDisplayName ? (
             <div className="mb-3 border-b border-white/15 pb-2.5 text-xs">
               <div className="font-semibold text-white">{userDisplayName}</div>

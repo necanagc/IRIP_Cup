@@ -32,7 +32,7 @@ function refreshPendingAiStatuses() {
     if (stored.data.ai_report?.status === 'queued' && now >= stored.aiReadyAt) {
       stored.data.ai_report = {
         status: 'done',
-        ai_probability_score: 0.18,
+        ai_probability_score: 0.34,
         band: 'low',
         confidence: 'normal',
         model_version: 'onnx-v1.0',
@@ -42,7 +42,14 @@ function refreshPendingAiStatuses() {
             end_char: 1680,
             quote:
               'В заключении следует отметить, что предложенный подход демонстрирует высокую эффективность при решении поставленных задач.',
-            ai_probability: 0.42,
+            ai_probability: 0.37,
+          },
+          {
+            start_char: 2150,
+            end_char: 2430,
+            quote:
+              'Комплексный анализ предметной области позволяет выделить ключевые факторы, влияющие на производительность и надёжность информационной системы в условиях высокой нагрузки.',
+            ai_probability: 0.62,
           },
         ],
       }
@@ -54,11 +61,26 @@ function refreshPendingAiStatuses() {
     if (sub.ai_report.status === 'queued' && readyAt && now >= readyAt) {
       sub.ai_report = {
         status: 'done',
-        ai_probability_score: 0.21,
-        band: 'low',
+        ai_probability_score: 0.56,
+        band: 'review',
         confidence: 'normal',
         model_version: 'onnx-v1.0',
-        flagged_chunks: [],
+        flagged_chunks: [
+          {
+            start_char: 940,
+            end_char: 1210,
+            quote:
+              'Таким образом, внедрение автоматизированного контроля оформления позволяет существенно сократить трудозатраты преподавателей и повысить качество выпускных квалификационных работ.',
+            ai_probability: 0.74,
+          },
+          {
+            start_char: 2040,
+            end_char: 2310,
+            quote:
+              'Архитектурная модель строится на принципах слабой связанности компонентов, что обеспечивает гибкость масштабирования и простоту сопровождения программного комплекса.',
+            ai_probability: 0.58,
+          },
+        ],
       }
       if (sub.status === 'pending') {
         sub.status = 'checked'
@@ -144,7 +166,7 @@ export function enableDevMocks() {
       const fileName = file instanceof File ? file.name : 'draft.docx'
       const stored = buildMockDraftReport(fileName, mode)
       mockDrafts.set(stored.data.id, stored)
-      return jsonResponse(stored.data, 201)
+      return jsonResponse(stored.data, 200)
     }
 
     const draftMatch = path.match(/^\/api\/v1\/checks\/draft\/([^/]+)$/)
@@ -161,9 +183,17 @@ export function enableDevMocks() {
       if (currentUser.role !== 'teacher') {
         return jsonResponse({ code: 'FORBIDDEN', message: 'Доступно только преподавателю' }, 403)
       }
+      const groupFilter = url.searchParams.get('group_name')
+      const statusFilter = url.searchParams.get('display_status')
+      const allItems = buildTeacherListItems()
+      const items = allItems.filter((item) => {
+        if (groupFilter && item.student_group_name !== groupFilter) return false
+        if (statusFilter && item.display_status !== statusFilter) return false
+        return true
+      })
       return jsonResponse({
         topic: MOCK_TOPIC,
-        items: buildTeacherListItems(),
+        items,
       })
     }
 
@@ -195,10 +225,52 @@ export function enableDevMocks() {
         created_at: existing?.created_at ?? nowIso,
         updated_at: nowIso,
         gost_report: {
-          status: 'warnings' as const,
-          errors_count: 0,
-          warnings_count: 1,
+          status: 'failed' as const,
+          errors_count: 4,
+          warnings_count: 3,
           issues: [
+            {
+              rule_code: 'GOST_MARGINS_LEFT',
+              severity: 'error' as const,
+              message: 'Левое поле страницы меньше требуемого по стандарту',
+              chapter: 'Весь документ',
+              quote: null,
+              expected: '30 мм',
+              actual: '20 мм',
+              paragraph_index: 0,
+            },
+            {
+              rule_code: 'GOST_FONT_FAMILY',
+              severity: 'error' as const,
+              message: 'Шрифт основного текста отличается от Times New Roman 14 пт',
+              chapter: '1. Анализ предметной области',
+              quote:
+                'В рамках данного исследования проводится сравнительный анализ существующих систем автоматической проверки академических текстов и их применимости в вузовской практике.',
+              expected: 'Times New Roman, 14 пт',
+              actual: 'Calibri, 11 пт',
+              paragraph_index: 14,
+            },
+            {
+              rule_code: 'GOST_LINE_SPACING',
+              severity: 'error' as const,
+              message: 'Межстрочный интервал не соответствует полуторному',
+              chapter: '2. Проектирование системы',
+              quote:
+                'Модуль извлечения текста читает структуру документа и формирует плоский индекс абзацев с сохранением стилей.',
+              expected: '1.5',
+              actual: '1.15',
+              paragraph_index: 33,
+            },
+            {
+              rule_code: 'GOST_REQUIRED_SECTION',
+              severity: 'error' as const,
+              message: 'Отсутствует обязательный раздел «Список использованных источников»',
+              chapter: 'Структура документа',
+              quote: null,
+              expected: 'Раздел «Список использованных источников»',
+              actual: 'Не найден',
+              paragraph_index: 95,
+            },
             {
               rule_code: 'GOST_CAPTION_DASH',
               severity: 'warning' as const,
@@ -208,6 +280,27 @@ export function enableDevMocks() {
               expected: 'Рисунок 1 — ...',
               actual: 'Рисунок 1 ...',
               paragraph_index: 18,
+            },
+            {
+              rule_code: 'GOST_FIRST_LINE_INDENT',
+              severity: 'warning' as const,
+              message: 'Абзацный отступ отличается от стандартного значения',
+              chapter: '2. Проектирование системы',
+              quote:
+                'Для взаимодействия между сервисами используется контракт gRPC с типизированными сообщениями.',
+              expected: '1.25 см',
+              actual: '1.0 см',
+              paragraph_index: 41,
+            },
+            {
+              rule_code: 'GOST_HEADING_DOT',
+              severity: 'warning' as const,
+              message: 'В конце заголовка раздела не ставится точка',
+              chapter: '3. Заключение',
+              quote: '3. Заключение.',
+              expected: 'Без точки в конце',
+              actual: '3. Заключение.',
+              paragraph_index: 88,
             },
           ],
         },
@@ -252,6 +345,9 @@ export function enableDevMocks() {
       }
       return new Response(new Blob(['Mock DOCX content for testing'], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), {
         status: 200,
+        headers: {
+          'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(sub.file_name)}`,
+        },
       })
     }
 

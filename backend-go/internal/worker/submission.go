@@ -56,8 +56,17 @@ func (w *Worker) processSubmissionJob(ctx context.Context, job domain.AIJob, log
 		return
 	}
 
-	text, err := w.cfg.ExtractText(data)
+	var text string
+	if w.cfg.DomainTextExtractor != nil {
+		text, err = w.cfg.DomainTextExtractor.ExtractText(ctx, data)
+	} else {
+		text, err = w.cfg.ExtractText(data)
+	}
 	if err != nil {
+		if ctx.Err() != nil {
+			w.requeueJob(ctx, job, jobLog)
+			return
+		}
 		jobLog.Warn("failed to extract text from submission docx", zap.Error(err))
 		w.saveSubmissionReport(ctx, sub, newFailedReport("", "не удалось извлечь текст из файла .docx"), jobLog)
 		return

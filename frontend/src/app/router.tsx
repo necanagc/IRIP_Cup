@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { getHomeRouteForRole, useAuthState } from '@/app/auth/useAuth'
 import { ProtectedRoute } from '@/app/ProtectedRoute'
 import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage'
@@ -22,7 +23,22 @@ function RootRedirect() {
   return <Navigate to={getHomeRouteForRole(user.role)} replace />
 }
 
+function getPageTitle(pathname: string): string {
+  if (pathname.startsWith('/login')) return 'Вход — МИРЭА Нормоконтроль'
+  if (pathname.startsWith('/student/draft')) return 'Самопроверка черновика — МИРЭА Нормоконтроль'
+  if (pathname.startsWith('/student/submission')) return 'Сдача работы — МИРЭА Нормоконтроль'
+  if (pathname.startsWith('/teacher/submissions')) return 'Работы студентов — МИРЭА Нормоконтроль'
+  if (pathname.startsWith('/admin/stats')) return 'Статистика — МИРЭА Нормоконтроль'
+  return 'МИРЭА Нормоконтроль'
+}
+
 export function AppRouter() {
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    document.title = getPageTitle(pathname)
+  }, [pathname])
+
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />

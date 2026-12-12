@@ -1,93 +1,173 @@
-import type { GostReport, GostStatus } from '@/api/types'
+import { useState } from 'react'
+import type { GostReport, GostStatus, IssueSeverity } from '@/api/types'
 import { StatusPill, type PillTone } from '@/shared/components/StatusPill'
+import { cn } from '@/shared/lib/cn'
 
 const statusMap: Record<GostStatus, { label: string; tone: PillTone }> = {
-  passed: { label: 'Соответствует ГОСТ 7.32', tone: 'success' },
-  warnings: { label: 'Есть предупреждения', tone: 'warning' },
-  failed: { label: 'Не соответствует ГОСТ 7.32', tone: 'danger' },
+  passed: { label: 'Оформление в норме', tone: 'success' },
+  warnings: { label: 'Есть недочёты', tone: 'warning' },
+  failed: { label: 'Есть ошибки оформления', tone: 'danger' },
 }
 
 interface GostReportViewProps {
   report: GostReport
+  compact?: boolean
 }
 
-export function GostReportView({ report }: GostReportViewProps) {
+export function GostReportView({ report, compact = false }: GostReportViewProps) {
   const meta = statusMap[report.status]
+  const [severityFilter, setSeverityFilter] = useState<'all' | IssueSeverity>('all')
+
+  const showFilter = report.errors_count > 0 && report.warnings_count > 0
+  const activeFilter = showFilter ? severityFilter : 'all'
+
+  const filteredIssues =
+    activeFilter === 'all'
+      ? report.issues
+      : report.issues.filter((issue) => issue.severity === activeFilter)
 
   return (
     <section aria-label="Отчёт по ГОСТ 7.32" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h3 className="text-base font-bold text-[#212529]">Проверка по ГОСТ 7.32</h3>
+          <h3 className="text-base font-bold text-sdo-text">Проверка по ГОСТ 7.32</h3>
           <StatusPill tone={meta.tone}>{meta.label}</StatusPill>
         </div>
-        <div className="flex items-center gap-3 text-xs font-medium text-[#6C757D] tabular-nums">
+        <div className="flex items-center gap-4 text-xs font-medium text-sdo-muted tabular-nums">
           <span>Ошибок: {report.errors_count}</span>
-          <span>Предупреждений: {report.warnings_count}</span>
+          <span>Недочётов: {report.warnings_count}</span>
         </div>
       </div>
 
-      {report.issues.length === 0 ? (
-        <div className="rounded-md border border-[#DEE2E6] bg-[#F8F9FA] px-4 py-3 text-sm text-[#157347]">
-          Нарушений оформления по ГОСТ 7.32 не обнаружено.
+      {showFilter ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              { value: 'all', label: `Все (${report.issues.length})` },
+              { value: 'error', label: `Ошибки (${report.errors_count})` },
+              { value: 'warning', label: `Недочёты (${report.warnings_count})` },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              onClick={() => setSeverityFilter(item.value)}
+              className={cn(
+                'rounded border px-2.5 py-1 text-xs font-medium transition-colors',
+                activeFilter === item.value
+                  ? 'border-sdo-blue bg-sdo-blue-tint font-semibold text-sdo-blue'
+                  : 'border-sdo-border bg-white text-sdo-muted hover:text-sdo-text',
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
+      ) : null}
+
+      {report.issues.length === 0 ? (
+        <p className="py-2 text-sm font-medium text-sdo-text">
+          Нарушений оформления по ГОСТ 7.32 не обнаружено.
+        </p>
       ) : (
         <>
-          <div className="hidden overflow-x-auto rounded-md border border-[#DEE2E6] md:block">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="bg-[#F3F4F6] text-[11px] font-bold uppercase text-[#6C757D]">
-                <tr>
-                  <th className="w-32 px-4 py-2.5">Уровень</th>
-                  <th className="w-48 px-4 py-2.5">Раздел</th>
-                  <th className="px-4 py-2.5">Замечание и фрагмент</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E5E8EB] bg-white">
-                {report.issues.map((issue, idx) => (
-                  <tr key={`${issue.rule_code}-${issue.paragraph_index ?? idx}`}>
-                    <td className="px-4 py-3 align-top">
-                      <StatusPill tone={issue.severity === 'error' ? 'danger' : 'warning'}>
-                        {issue.severity === 'error' ? 'Ошибка' : 'Замечание'}
-                      </StatusPill>
-                    </td>
-                    <td className="px-4 py-3 align-top font-medium text-[#212529]">
-                      {issue.chapter || 'Весь документ'}
-                    </td>
-                    <td className="px-4 py-3 align-top">
-                      <p className="font-semibold text-[#212529] text-pretty">{issue.message}</p>
-                      {(issue.expected || issue.actual) ? (
-                        <p className="mt-1 text-xs text-[#6C757D] tabular-nums">
-                          {issue.expected ? `Ожидалось: ${issue.expected}` : null}
-                          {issue.expected && issue.actual ? ' · ' : null}
-                          {issue.actual ? `Найдено: ${issue.actual}` : null}
-                        </p>
-                      ) : null}
-                      {issue.quote ? (
-                        <blockquote className="mt-1.5 border-l-2 border-[#DEE2E6] pl-2.5 text-xs text-[#6C757D]">
-                          «{issue.quote}»
-                        </blockquote>
-                      ) : null}
-                    </td>
+          {!compact ? (
+            <div className="hidden max-h-[540px] overflow-auto rounded-md border border-sdo-border md:block">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead className="sticky top-0 z-10 bg-sdo-surface-subtle text-[11px] font-bold uppercase text-sdo-muted shadow-[inset_0_-1px_0_var(--color-sdo-border)]">
+                  <tr>
+                    <th className="w-32 px-4 py-2.5">Уровень</th>
+                    <th className="w-52 px-4 py-2.5">Раздел</th>
+                    <th className="px-4 py-2.5">Описание и фрагмент</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-[#E5E8EB] bg-white">
+                  {filteredIssues.map((issue, idx) => (
+                    <tr key={`${issue.rule_code}-${issue.paragraph_index ?? 'doc'}-${idx}`}>
+                      <td className="px-4 py-3.5 align-top">
+                        <StatusPill tone={issue.severity === 'error' ? 'danger' : 'warning'}>
+                          {issue.severity === 'error' ? 'Ошибка' : 'Недочёт'}
+                        </StatusPill>
+                      </td>
+                      <td className="space-y-1 px-4 py-3.5 align-top">
+                        <div className="font-semibold text-sdo-text">
+                          {issue.chapter || 'Весь документ'}
+                        </div>
+                        {issue.paragraph_index !== undefined ? (
+                          <div className="text-xs font-medium text-sdo-muted tabular-nums">
+                            Абзац {issue.paragraph_index + 1}
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="space-y-2 px-4 py-3.5 align-top">
+                        <p className="font-semibold leading-snug text-sdo-text text-pretty">
+                          {issue.message}
+                        </p>
+                        {(issue.expected || issue.actual) ? (
+                          <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-sdo-muted tabular-nums">
+                            {issue.expected ? (
+                              <span>
+                                Ожидалось: <strong className="font-medium text-sdo-text">{issue.expected}</strong>
+                              </span>
+                            ) : null}
+                            {issue.actual ? (
+                              <span>
+                                Фактически: <strong className="font-medium text-sdo-text">{issue.actual}</strong>
+                              </span>
+                            ) : null}
+                          </div>
+                        ) : null}
+                        {issue.quote ? (
+                          <blockquote className="border-l-2 border-sdo-border pl-3 text-[13px] leading-relaxed text-sdo-muted">
+                            «{issue.quote}»
+                          </blockquote>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
 
-          <ul className="divide-y divide-[#E5E8EB] rounded-md border border-[#DEE2E6] bg-white md:hidden">
-            {report.issues.map((issue, idx) => (
-              <li key={`${issue.rule_code}-${issue.paragraph_index ?? idx}`} className="space-y-1.5 px-4 py-3 text-sm">
-                <div className="flex items-center justify-between gap-2">
+          <ul
+            className={cn(
+              'max-h-[540px] divide-y divide-[#E5E8EB] overflow-y-auto',
+              compact ? 'block' : 'md:hidden',
+            )}
+          >
+            {filteredIssues.map((issue, idx) => (
+              <li key={`${issue.rule_code}-${issue.paragraph_index ?? 'doc'}-${idx}`} className="space-y-2 py-3.5 text-sm first:pt-1 last:pb-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <StatusPill tone={issue.severity === 'error' ? 'danger' : 'warning'}>
-                    {issue.severity === 'error' ? 'Ошибка' : 'Замечание'}
+                    {issue.severity === 'error' ? 'Ошибка' : 'Недочёт'}
                   </StatusPill>
-                  <span className="text-xs font-medium text-[#6C757D]">
-                    {issue.chapter || 'Весь документ'}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+                    <span className="font-semibold text-sdo-text">{issue.chapter || 'Весь документ'}</span>
+                    {issue.paragraph_index !== undefined ? (
+                      <span className="text-sdo-muted">Абзац {issue.paragraph_index + 1}</span>
+                    ) : null}
+                  </div>
                 </div>
-                <p className="font-semibold text-[#212529] text-pretty">{issue.message}</p>
+                <p className="font-semibold leading-snug text-sdo-text text-pretty">{issue.message}</p>
+                {(issue.expected || issue.actual) ? (
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-sdo-muted tabular-nums">
+                    {issue.expected ? (
+                      <span>
+                        Ожидалось: <strong className="font-medium text-sdo-text">{issue.expected}</strong>
+                      </span>
+                    ) : null}
+                    {issue.actual ? (
+                      <span>
+                        Фактически: <strong className="font-medium text-sdo-text">{issue.actual}</strong>
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
                 {issue.quote ? (
-                  <p className="text-xs text-[#6C757D]">«{issue.quote}»</p>
+                  <blockquote className="border-l-2 border-sdo-border pl-3 text-[13px] leading-relaxed text-sdo-muted">
+                    «{issue.quote}»
+                  </blockquote>
                 ) : null}
               </li>
             ))}

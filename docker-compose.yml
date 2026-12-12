@@ -77,7 +77,7 @@ services:
       ML_MODEL_PATH: /app/models/baseline-v1/model.onnx
       ML_MODEL_MANIFEST_PATH: /app/models/baseline-v1/model_manifest.json
     volumes:
-      - ./backend-python/models:/app/models:ro
+      - ./backend-python/artifacts:/app/models:ro
     expose:
       - "50051"
     healthcheck:

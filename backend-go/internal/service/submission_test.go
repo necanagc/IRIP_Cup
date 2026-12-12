@@ -257,3 +257,35 @@ func TestAddSubmissionCommentValidation(t *testing.T) {
 		t.Fatalf("over 5000 raw runes: err = %v, want ErrValidation", err)
 	}
 }
+
+type fakeCombinedGost struct {
+	combinedCalls int
+	checkCalls    int
+}
+
+func (f *fakeCombinedGost) Check(context.Context, domain.GostProfile, []byte) (domain.GostReport, error) {
+	f.checkCalls++
+	return domain.GostReport{Status: domain.GostStatusPassed, Issues: []domain.GostIssue{}}, nil
+}
+
+func (f *fakeCombinedGost) CheckAndExtractText(context.Context, domain.GostProfile, []byte) (domain.GostReport, string, error) {
+	f.combinedCalls++
+	return domain.GostReport{Status: domain.GostStatusPassed, Issues: []domain.GostIssue{}}, "объединённый текст", nil
+}
+
+func TestDraftCheck_UsesSinglePassCombinedChecker(t *testing.T) {
+	comb := &fakeCombinedGost{}
+	f := newFixture(comb, time.Now().Add(time.Hour))
+	in := domain.DraftCheckInput{Mode: domain.DraftModeGostAndAi, FileName: "draft.docx", Data: minimalDocx(t)}
+
+	check, err := f.svc.CreateDraftCheck(context.Background(), student, in)
+	if err != nil {
+		t.Fatalf("CreateDraftCheck failed: %v", err)
+	}
+	if check.GostReport == nil || check.AiReport == nil || check.AiReport.Status != domain.MlStatusQueued {
+		t.Fatalf("unexpected draft check: %+v", check)
+	}
+	if comb.combinedCalls != 1 || comb.checkCalls != 0 {
+		t.Fatalf("expected 1 combined call and 0 separate Check calls, got combined=%d check=%d", comb.combinedCalls, comb.checkCalls)
+	}
+}
