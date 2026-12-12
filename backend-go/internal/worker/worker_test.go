@@ -1037,3 +1037,57 @@ func TestSameUploadTimestamp(t *testing.T) {
 		t.Fatal("timestamps differing by 1ms must not match")
 	}
 }
+
+type stubDomainExtractor struct {
+	gotCtx  bool
+	gotData []byte
+	text    string
+	err     error
+}
+
+func (s *stubDomainExtractor) ExtractText(ctx context.Context, data []byte) (string, error) {
+	s.gotCtx = ctx != nil
+	s.gotData = data
+	return s.text, s.err
+}
+
+func TestWorker_SubmissionJob_WithDomainTextExtractor(t *testing.T) {
+	subID := uuid.New()
+	uploadedAt := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+	band := domain.AiBandLow
+	conf := domain.AiConfidenceNormal
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	ext := &stubDomainExtractor{text: "Текст из domain.TextExtractor"}
+	var gotText string
+
+	w := NewWorker(
+		&mockDBRepo{
+			getSubmissionForAIFn: func(_ context.Context, _ uuid.UUID) (domain.Submission, error) {
+				return domain.Submission{ID: subID, StorageRef: "work.docx", UploadedAt: uploadedAt}, nil
+			},
+			saveSubmissionAIResultFn: func(_ context.Context, _ uuid.UUID, _ time.Time, _ domain.AiReport) (bool, error) {
+				cancel()
+				return true, nil
+			},
+		},
+		&mockFileRepo{readFn: func(_ context.Context, _ string) ([]byte, error) { return []byte("docx-bytes"), nil }},
+		&mockRedisRepo{dequeueFn: singleJobDequeue(domain.AIJob{Kind: domain.AIJobKindSubmission, SubmissionID: &subID, UploadedAt: &uploadedAt})},
+		&mockMLClient{analyzeFn: func(_ context.Context, req domain.MLAnalyzeRequest) (domain.MLAnalyzeResult, error) {
+			gotText = req.Text
+			return domain.MLAnalyzeResult{Status: domain.MLAnalyzeStatusOK, ModelVersion: "v1", AiProbability: 0.1, Band: &band, Confidence: &conf}, nil
+		}},
+		1,
+		zap.NewNop(),
+		WithDomainTextExtractor(ext),
+	)
+
+	if err := w.Run(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context.Canceled, got %v", err)
+	}
+	if !ext.gotCtx || string(ext.gotData) != "docx-bytes" || gotText != ext.text {
+		t.Fatalf("domain extractor not used properly: ctx=%v data=%q mlText=%q", ext.gotCtx, string(ext.gotData), gotText)
+	}
+}

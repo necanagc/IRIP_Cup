@@ -2,8 +2,10 @@ package app
 
 import (
 	"backend-go/internal/config"
+	"backend-go/internal/docx"
 	"backend-go/internal/domain"
 	mlpb "backend-go/internal/gen/proto/ml"
+	"backend-go/internal/gost"
 	"backend-go/internal/repository"
 	"backend-go/internal/repository/storage"
 	"backend-go/internal/security"
@@ -150,20 +152,46 @@ func Run(ctx context.Context) error {
 		MaxXMLBytes:  int64(cfg.Docx.MaxXMLMB) * mb,
 		MaxZipFiles:  cfg.Docx.MaxZipFiles,
 	}
+
+	gostProfiles, parsedProfiles, err := gost.LoadProfilesFromDir(cfg.Docx.GostProfilesDir)
+	if err != nil {
+		return fmt.Errorf("load gost profiles: %w", err)
+	}
+	for _, gp := range gostProfiles {
+		upsertCtx, upsertCancel := context.WithTimeout(ctx, cfg.Postgres.StatementTimeout)
+		err := dbRepo.UpsertGostProfile(upsertCtx, gp)
+		upsertCancel()
+		if err != nil {
+			return fmt.Errorf("sync gost profile %s: %w", gp.Code, err)
+		}
+	}
+	logger.Info("synced gost profiles", zap.Int("count", len(gostProfiles)))
+
+	docxParser := docx.NewParser(uploadLimits)
+	textExtractor := docx.NewExtractor(uploadLimits)
+	gostChecker := gost.NewChecker(docxParser, gost.WithPreloadedProfiles(parsedProfiles))
+
 	submissionSvc := service.NewSubmissionService(service.SubmissionDeps{
-		DB:    dbRepo,
-		Files: fileRepo,
-		Redis: redisRepo,
-		// Пока docx/gost не подключены, загрузка и черновики возвращают 503.
-		Gost:     nil,
-		Text:     nil,
+		DB:       dbRepo,
+		Files:    fileRepo,
+		Redis:    redisRepo,
+		Gost:     gostChecker,
+		Text:     textExtractor,
 		Limits:   uploadLimits,
 		DraftTTL: cfg.Redis.EphemeralCheckTTL,
 		Logger:   logger,
 	})
 	managementSvc := service.NewManagementService(dbRepo, logger)
 
-	aiWorker := worker.NewWorker(dbRepo, fileRepo, redisRepo, mlClient, cfg.ML.WorkerConcurrency, logger)
+	aiWorker := worker.NewWorker(
+		dbRepo,
+		fileRepo,
+		redisRepo,
+		mlClient,
+		cfg.ML.WorkerConcurrency,
+		logger,
+		worker.WithDomainTextExtractor(textExtractor),
+	)
 
 	handler := handlers.NewHandler(handlers.HandlerParams{
 		Auth:        authSvc,

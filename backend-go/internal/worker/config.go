@@ -1,6 +1,7 @@
 package worker
 
 import (
+	"backend-go/internal/domain"
 	"errors"
 	"time"
 )
@@ -26,8 +27,9 @@ type Config struct {
 	MLMaxAttempts  int
 	MLRetryBackoff time.Duration
 	MaxTextBytes   int
-	CleanupTimeout time.Duration
-	ExtractText    TextExtractor
+	CleanupTimeout      time.Duration
+	ExtractText         TextExtractor
+	DomainTextExtractor domain.TextExtractor
 }
 
 func defaultConfig(concurrency int) Config {
@@ -75,6 +77,14 @@ func WithTextExtractor(fn TextExtractor) Option {
 	return func(w *Worker) {
 		if fn != nil {
 			w.cfg.ExtractText = fn
+		}
+	}
+}
+
+func WithDomainTextExtractor(ext domain.TextExtractor) Option {
+	return func(w *Worker) {
+		if ext != nil {
+			w.cfg.DomainTextExtractor = ext
 		}
 	}
 }
