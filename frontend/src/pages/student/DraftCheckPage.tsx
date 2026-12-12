@@ -209,12 +209,14 @@ export function DraftCheckPage() {
                   {topicQuery.data.gost_profile.name}
                 </dd>
               </div>
-              <div>
-                <dt className="text-xs font-medium text-sdo-muted">Кафедра</dt>
-                <dd className="text-sdo-text">
-                  {topicQuery.data.gost_profile.department}
-                </dd>
-              </div>
+              {topicQuery.data.gost_profile.department ? (
+                <div>
+                  <dt className="text-xs font-medium text-sdo-muted">Кафедра</dt>
+                  <dd className="text-sdo-text">
+                    {topicQuery.data.gost_profile.department}
+                  </dd>
+                </div>
+              ) : null}
               <div>
                 <dt className="text-xs font-medium text-sdo-muted">Доступность</dt>
                 <dd className="text-sdo-muted text-pretty">
