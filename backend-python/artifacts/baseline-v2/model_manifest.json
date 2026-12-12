@@ -1,0 +1,63 @@
+{
+  "model_version": "baseline-v1",
+  "model_type": "tfidf_word_char_plus_stylometry_logistic_regression",
+  "model_file": "model.onnx",
+  "preprocessor_file": "preprocessor.joblib",
+  "metrics_file": "metrics.json",
+  "dataset_sha256": "466b4924427e2549ddab9b8899e63ce8c6bffdf909d9345e3d4c35214417d047",
+  "python_version": "3.13.18",
+  "package_versions": {
+    "numpy": "2.1.3",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.6.1",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "skl2onnx": "1.21.0"
+  },
+  "feature_count": 200010,
+  "style_features": [
+    "chars_per_word",
+    "words_per_sentence",
+    "sentence_length_std",
+    "type_token_ratio",
+    "punctuation_per_word",
+    "digit_ratio",
+    "uppercase_ratio",
+    "paragraph_length_mean",
+    "paragraph_length_std",
+    "short_sentence_ratio"
+  ],
+  "fragment": {
+    "min_chars": 80,
+    "max_chars": 2000,
+    "overlap_chars": 200,
+    "document_aggregation": "mean_fragment_probability"
+  },
+  "thresholds": {
+    "review": 0.09553372282177729,
+    "high": 0.5442442489833785,
+    "selection": {
+      "method": "lowest validation threshold meeting target precision",
+      "review_target_precision": 0.8,
+      "review_target_met": true,
+      "high_target_precision": 0.95,
+      "high_target_met": true
+    }
+  },
+  "calibration": {
+    "method": "platt_scaling_on_logit_probability",
+    "coefficient": 1.470318869016962,
+    "intercept": -0.15083659305520336
+  },
+  "onnx": {
+    "input_name": "features",
+    "probability_output_index": 1,
+    "parity_max_abs_error": 5.355604180135032e-07
+  },
+  "seed": 20261207,
+  "metrics_file_sha256": "f42f1bbaeadc6706f0c43e2ce99839c3b90157952b2be7faf13e92a4f49cd5cd",
+  "artifacts_sha256": {
+    "model": "92bbc779caf0ada9ee72253a6756ab3dc754903d3e8df6e3b254d6dcdcac96ca",
+    "preprocessor": "30d5e98ee71c9357a5a2352968afaa401ce3744acfab2ffd416beadaa8ef7405"
+  }
+}
