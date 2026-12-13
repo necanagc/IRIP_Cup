@@ -1441,6 +1441,98 @@ func TestChecker_DeepAuditFixes_DetectsViolations(t *testing.T) {
 	}
 }
 
+func TestChecker_GroupedDrawingTextBoxCaptionsAndMenuItems(t *testing.T) {
+	profile, cfg := loadBaseProfileForTest(t)
+
+	// Covers Apple Pages / Word for Mac grouped drawing figures (<mc:AlternateContent><mc:Choice><w:drawing>...<w:txbxContent>)
+	// and console/UI menu references ("при вводе пункта 6 выведена ошибка меню").
+	body := `
+    <w:p><w:pPr><w:jc w:val="center"/><w:ind w:firstLine="0"/></w:pPr><w:r><w:t>ТИТУЛЬНЫЙ ЛИСТ</w:t></w:r></w:p>
+
+    <w:p><w:pPr><w:pageBreakBefore/><w:jc w:val="center"/><w:ind w:firstLine="0"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>ВВЕДЕНИЕ</w:t></w:r></w:p>
+    <w:p><w:r><w:t>При вводе пункта 6 выведена ошибка меню, а при выборе пункта 3 программа завершила работу [1].</w:t></w:r></w:p>
+
+    <w:p><w:pPr><w:pageBreakBefore/><w:keepNext/><w:jc w:val="left"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>1 Алгоритм</w:t></w:r></w:p>
+    <w:p><w:r><w:t>Схема главного меню показана на блок-схеме (рисунок 1), а схема расчёта — на схеме (рисунок 2).</w:t></w:r></w:p>
+
+    <w:p><w:pPr><w:jc w:val="center"/><w:ind w:firstLine="0"/></w:pPr>
+      <w:r>
+        <mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">
+          <mc:Choice Requires="wpg">
+            <w:drawing>
+              <wp:anchor xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+                <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+                  <a:graphicData>
+                    <wpg:wgp xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup">
+                      <wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+                        <wps:txbx>
+                          <w:txbxContent>
+                            <w:p><w:pPr><w:jc w:val="center"/><w:ind w:firstLine="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="28"/><w:color w:val="000000"/></w:rPr><w:t>Рисунок 1 — Блок-схема главного меню</w:t></w:r></w:p>
+                          </w:txbxContent>
+                        </wps:txbx>
+                      </wps:wsp>
+                    </wpg:wgp>
+                  </a:graphicData>
+                </a:graphic>
+              </wp:anchor>
+            </w:drawing>
+          </mc:Choice>
+          <mc:Fallback>
+            <w:pict><w:txbxContent><w:p><w:r><w:t>Рисунок 1 — Блок-схема главного меню</w:t></w:r></w:p></w:txbxContent></w:pict>
+          </mc:Fallback>
+        </mc:AlternateContent>
+      </w:r>
+    </w:p>
+    <w:p/>
+    <w:p><w:pPr><w:jc w:val="center"/><w:ind w:firstLine="0"/></w:pPr>
+      <w:r>
+        <mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">
+          <mc:Choice Requires="wpg">
+            <w:drawing>
+              <wp:anchor xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+                <wps:txbx xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+                  <w:txbxContent>
+                    <w:p><w:pPr><w:jc w:val="center"/><w:ind w:firstLine="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="28"/><w:color w:val="000000"/></w:rPr><w:t>Рисунок 2 — Блок-схема расчёта</w:t></w:r></w:p>
+                  </w:txbxContent>
+                </wps:txbx>
+              </wp:anchor>
+            </w:drawing>
+          </mc:Choice>
+          <mc:Fallback>
+            <w:pict><w:txbxContent><w:p><w:r><w:t>Рисунок 2 — Блок-схема расчёта</w:t></w:r></w:p></w:txbxContent></w:pict>
+          </mc:Fallback>
+        </mc:AlternateContent>
+      </w:r>
+    </w:p>
+
+    <w:p><w:pPr><w:pageBreakBefore/><w:jc w:val="center"/><w:ind w:firstLine="0"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>ЗАКЛЮЧЕНИЕ</w:t></w:r></w:p>
+    <w:p><w:r><w:t>Выводы.</w:t></w:r></w:p>
+    <w:p><w:pPr><w:pageBreakBefore/><w:jc w:val="center"/><w:ind w:firstLine="0"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ</w:t></w:r></w:p>
+    <w:p><w:r><w:t>1. ГОСТ 7.32-2017. Отчёт о НИР. — М.: Стандартинформ, 2017.</w:t></w:r></w:p>
+
+    <w:sectPr>
+      <w:pgSz w:w="11906" w:h="16838"/>
+      <w:pgMar w:top="1134" w:right="850" w:bottom="1134" w:left="1701"/>
+      <w:titlePg/>
+      <w:footerReference w:type="default" r:id="rIdFooter1"/>
+    </w:sectPr>`
+
+	data := makeSyntheticDocx(t, body, nil)
+	checker := NewChecker(docx.NewParser(domain.UploadLimits{}), WithPreloadedProfiles(map[string]*ProfileConfig{
+		profile.Code: cfg,
+	}))
+	report, err := checker.Check(context.Background(), profile, data)
+	if err != nil {
+		t.Fatalf("Check failed: %v", err)
+	}
+	for _, iss := range report.Issues {
+		if iss.RuleCode == "XREF_FIGURES" || iss.RuleCode == "FIGURE_OBJECT_STYLE" || iss.RuleCode == "FIGURE_CAPTION_STYLE" || iss.RuleCode == "XREF_SECTIONS" {
+			t.Errorf("unexpected issue [%s/%s] p=%v msg=%s act=%v",
+				iss.Severity, iss.RuleCode, ptrInt(iss.ParagraphIndex), iss.Message, ptrStr(iss.Actual))
+		}
+	}
+}
+
 func ptrStr(p *string) string {
 	if p == nil {
 		return "<nil>"
