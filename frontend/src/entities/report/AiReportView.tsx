@@ -1,6 +1,7 @@
 import type { AiBand, AiReport } from '@/api/types'
 import { ProgressBar } from '@/shared/components/ProgressBar'
 import { StatusPill, type PillTone } from '@/shared/components/StatusPill'
+import { AI_HIGH_THRESHOLD } from '@/shared/lib/aiThresholds'
 import { formatAiProbability } from '@/shared/lib/format'
 
 const bandMeta: Record<AiBand, { label: string; tone: PillTone; barColor: string }> = {
@@ -112,7 +113,7 @@ export function AiReportView({
                       <span className="text-xs font-semibold text-sdo-muted tabular-nums">
                         Фрагмент №{idx + 1}
                       </span>
-                      <StatusPill tone={chunk.ai_probability >= 0.7 ? 'danger' : 'warning'}>
+                      <StatusPill tone={chunk.ai_probability >= AI_HIGH_THRESHOLD ? 'danger' : 'warning'}>
                         Вероятность: {formatAiProbability(chunk.ai_probability)}
                       </StatusPill>
                     </div>

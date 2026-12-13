@@ -17,7 +17,7 @@ import { FileDropzone } from '@/shared/components/FileDropzone'
 import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
 import { extractApiError } from '@/shared/lib/errors'
 import { formatDateTime, formatDeadline } from '@/shared/lib/format'
-import { useQueuePolling } from '@/shared/lib/polling'
+import { QUEUE_POLL_INTERVAL_MS, useQueueGate, useQueuePolling } from '@/shared/lib/polling'
 
 export function SubmissionPage() {
   const { user } = useAuthState()
@@ -27,7 +27,8 @@ export function SubmissionPage() {
   const [downloadError, setDownloadError] = useState<string | null>(null)
   const [isDownloading, setIsDownloading] = useState(false)
 
-  const [pollInterval, setPollInterval] = useState<number | false>(2000)
+  const [uploadedAtKey, setUploadedAtKey] = useState<string | null>(null)
+  const queueGate = useQueueGate(uploadedAtKey)
 
   const topicQuery = useQuery({
     queryKey: queryKeys.topic,
@@ -38,21 +39,21 @@ export function SubmissionPage() {
     queryKey: queryKeys.mySubmission,
     queryFn: submissionsApi.getMySubmission,
     refetchInterval: (query) =>
-      query.state.data?.ai_report.status === 'queued' ? pollInterval : false,
+      query.state.data?.ai_report.status === 'queued' && !queueGate.isTimedOut
+        ? QUEUE_POLL_INTERVAL_MS
+        : false,
   })
 
-  const { refetchInterval, isPollingTimedOut, refreshStatus } = useQueuePolling(
+  const { isPollingTimedOut, refreshStatus } = useQueuePolling(
+    queueGate,
     submissionQuery.data?.ai_report.status,
     submissionQuery.refetch,
   )
 
-  if (pollInterval !== refetchInterval) {
-    setPollInterval(refetchInterval)
-  }
-
   const uploadMutation = useMutation({
     mutationFn: submissionsApi.submitWork,
     onSuccess: (data) => {
+      setUploadedAtKey(data.uploaded_at)
       queryClient.setQueryData(queryKeys.mySubmission, data)
       setPendingReplaceFile(null)
     },
