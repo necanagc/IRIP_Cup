@@ -12,7 +12,7 @@ import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
 import { ProgressBar } from '@/shared/components/ProgressBar'
 import { ApiRequestError, extractApiError } from '@/shared/lib/errors'
 import { formatAiProbability, formatDateTime } from '@/shared/lib/format'
-import { useQueuePolling } from '@/shared/lib/polling'
+import { QUEUE_POLL_INTERVAL_MS, useQueueGate, useQueuePolling } from '@/shared/lib/polling'
 
 const MAX_COMMENT_LENGTH = 5000
 
@@ -31,22 +31,22 @@ export function TeacherSubmissionPanel({ submissionId, onBack }: TeacherSubmissi
   const [isDownloading, setIsDownloading] = useState(false)
   const [showFullReports, setShowFullReports] = useState(false)
 
+  const queueGate = useQueueGate(submissionId)
+
   const detailQuery = useQuery({
     queryKey: queryKeys.submissionDetail(submissionId),
     queryFn: () => submissionsApi.getSubmission(submissionId),
     refetchInterval: (query) =>
-      getPollInterval(query.state.data?.ai_report.status),
+      query.state.data?.ai_report.status === 'queued' && !queueGate.isTimedOut
+        ? QUEUE_POLL_INTERVAL_MS
+        : false,
   })
 
-  const { getRefetchInterval, isPollingTimedOut, refreshStatus } = useQueuePolling(
+  const { isPollingTimedOut, refreshStatus } = useQueuePolling(
+    queueGate,
     detailQuery.data?.ai_report.status,
     detailQuery.refetch,
-    detailQuery.data?.uploaded_at,
   )
-
-  function getPollInterval(status: 'queued' | 'done' | 'failed' | 'unavailable' | undefined) {
-    return getRefetchInterval(status)
-  }
 
   const commentMutation = useMutation({
     mutationFn: ({ text, uploadedAt }: { text: string; uploadedAt: string }) =>

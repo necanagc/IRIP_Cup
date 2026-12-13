@@ -1,11 +1,11 @@
-FROM python:3.13-slim
+FROM python:3.13-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-RUN addgroup --system app && adduser --system --ingroup app app
+RUN useradd --create-home --shell /usr/sbin/nologin app
 
 COPY backend-python/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt

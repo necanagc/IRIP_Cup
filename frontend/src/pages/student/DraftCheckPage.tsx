@@ -17,7 +17,7 @@ import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
 import { cn } from '@/shared/lib/cn'
 import { ApiRequestError, extractApiError } from '@/shared/lib/errors'
 import { formatDateTime } from '@/shared/lib/format'
-import { useQueuePolling } from '@/shared/lib/polling'
+import { QUEUE_POLL_INTERVAL_MS, useQueueGate, useQueuePolling } from '@/shared/lib/polling'
 
 const modes: { value: DraftCheckMode; label: string }[] = [
   { value: 'gost_and_ai', label: 'ГОСТ 7.32 + ИИ' },
@@ -35,6 +35,8 @@ export function DraftCheckPage() {
   const [modeOverride, setModeOverride] = useState<DraftCheckMode | null>(null)
   const [inlineReport, setInlineReport] = useState<DraftCheckResponse | null>(null)
 
+  const queueGate = useQueueGate(checkId)
+
   const topicQuery = useQuery({
     queryKey: queryKeys.topic,
     queryFn: topicApi.getTopic,
@@ -51,18 +53,16 @@ export function DraftCheckPage() {
       return failureCount < 2
     },
     refetchInterval: (query) =>
-      getPollInterval(query.state.data?.ai_report?.status),
+      query.state.data?.ai_report?.status === 'queued' && !queueGate.isTimedOut
+        ? QUEUE_POLL_INTERVAL_MS
+        : false,
   })
 
-  const { getRefetchInterval, isPollingTimedOut, refreshStatus } = useQueuePolling(
+  const { isPollingTimedOut, refreshStatus } = useQueuePolling(
+    queueGate,
     checkQuery.data?.ai_report?.status,
     checkQuery.refetch,
-    checkId,
   )
-
-  function getPollInterval(status: 'queued' | 'done' | 'failed' | 'unavailable' | undefined) {
-    return getRefetchInterval(status)
-  }
 
   const uploadMutation = useMutation({
     mutationFn: ({ file, selectedMode }: { file: File; selectedMode: DraftCheckMode }) =>
