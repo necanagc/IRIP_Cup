@@ -40,8 +40,6 @@ export function DraftCheckPage() {
     queryFn: topicApi.getTopic,
   })
 
-  const [pollInterval, setPollInterval] = useState<number | false>(2000)
-
   const checkQuery = useQuery({
     queryKey: checkId ? queryKeys.draftCheck(checkId) : ['checks', 'draft', 'none'],
     queryFn: () => checksApi.getDraftCheck(checkId!),
@@ -53,16 +51,17 @@ export function DraftCheckPage() {
       return failureCount < 2
     },
     refetchInterval: (query) =>
-      query.state.data?.ai_report?.status === 'queued' ? pollInterval : false,
+      getPollInterval(query.state.data?.ai_report?.status),
   })
 
-  const { refetchInterval, isPollingTimedOut, refreshStatus } = useQueuePolling(
+  const { getRefetchInterval, isPollingTimedOut, refreshStatus } = useQueuePolling(
     checkQuery.data?.ai_report?.status,
     checkQuery.refetch,
+    checkId,
   )
 
-  if (pollInterval !== refetchInterval) {
-    setPollInterval(refetchInterval)
+  function getPollInterval(status: 'queued' | 'done' | 'failed' | 'unavailable' | undefined) {
+    return getRefetchInterval(status)
   }
 
   const uploadMutation = useMutation({

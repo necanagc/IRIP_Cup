@@ -30,22 +30,22 @@ export function TeacherSubmissionPanel({ submissionId, onBack }: TeacherSubmissi
   const [downloadError, setDownloadError] = useState<string | null>(null)
   const [isDownloading, setIsDownloading] = useState(false)
   const [showFullReports, setShowFullReports] = useState(false)
-  const [pollInterval, setPollInterval] = useState<number | false>(2000)
 
   const detailQuery = useQuery({
     queryKey: queryKeys.submissionDetail(submissionId),
     queryFn: () => submissionsApi.getSubmission(submissionId),
     refetchInterval: (query) =>
-      query.state.data?.ai_report.status === 'queued' ? pollInterval : false,
+      getPollInterval(query.state.data?.ai_report.status),
   })
 
-  const { refetchInterval, isPollingTimedOut, refreshStatus } = useQueuePolling(
+  const { getRefetchInterval, isPollingTimedOut, refreshStatus } = useQueuePolling(
     detailQuery.data?.ai_report.status,
     detailQuery.refetch,
+    detailQuery.data?.uploaded_at,
   )
 
-  if (pollInterval !== refetchInterval) {
-    setPollInterval(refetchInterval)
+  function getPollInterval(status: 'queued' | 'done' | 'failed' | 'unavailable' | undefined) {
+    return getRefetchInterval(status)
   }
 
   const commentMutation = useMutation({

@@ -27,8 +27,6 @@ export function SubmissionPage() {
   const [downloadError, setDownloadError] = useState<string | null>(null)
   const [isDownloading, setIsDownloading] = useState(false)
 
-  const [pollInterval, setPollInterval] = useState<number | false>(2000)
-
   const topicQuery = useQuery({
     queryKey: queryKeys.topic,
     queryFn: topicApi.getTopic,
@@ -38,16 +36,17 @@ export function SubmissionPage() {
     queryKey: queryKeys.mySubmission,
     queryFn: submissionsApi.getMySubmission,
     refetchInterval: (query) =>
-      query.state.data?.ai_report.status === 'queued' ? pollInterval : false,
+      getPollInterval(query.state.data?.ai_report.status),
   })
 
-  const { refetchInterval, isPollingTimedOut, refreshStatus } = useQueuePolling(
+  const { getRefetchInterval, isPollingTimedOut, refreshStatus } = useQueuePolling(
     submissionQuery.data?.ai_report.status,
     submissionQuery.refetch,
+    submissionQuery.data?.uploaded_at,
   )
 
-  if (pollInterval !== refetchInterval) {
-    setPollInterval(refetchInterval)
+  function getPollInterval(status: 'queued' | 'done' | 'failed' | 'unavailable' | undefined) {
+    return getRefetchInterval(status)
   }
 
   const uploadMutation = useMutation({

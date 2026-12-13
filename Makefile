@@ -28,11 +28,13 @@ gen-certs:
 	openssl rsa -in certs/private.pem -pubout -out certs/public.pem
 	chmod 600 certs/private.pem
 	chmod 644 certs/public.pem
+	@if [ "$$(id -u)" -eq 0 ]; then chown 1000:1000 certs/private.pem certs/public.pem; fi
 
 tidy:
 	cd backend-go && go mod tidy
 
 seed:
+	cd backend-go && go run ./cmd/seed -pg-host 127.0.0.1
 
 deploy:
 	bash deployments/deploy.sh
