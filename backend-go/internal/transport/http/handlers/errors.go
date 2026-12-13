@@ -31,6 +31,7 @@ var errorMappings = []errorMapping{
 	{domain.ErrNotFound, http.StatusNotFound, openapi.NOTFOUND},
 	{domain.ErrVersionConflict, http.StatusConflict, openapi.VERSIONCONFLICT},
 	{domain.ErrServiceUnavailable, http.StatusServiceUnavailable, openapi.SERVICEUNAVAILABLE},
+	{domain.ErrRateLimited, http.StatusTooManyRequests, openapi.BADREQUEST},
 }
 
 type errorResponse struct {

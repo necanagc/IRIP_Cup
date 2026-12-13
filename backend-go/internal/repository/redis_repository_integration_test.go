@@ -96,3 +96,25 @@ func TestAIQueueFIFO(t *testing.T) {
 		t.Fatalf("empty queue: err = %v", err)
 	}
 }
+
+func TestDraftRateLimitAndQueueCapacity(t *testing.T) {
+	repo, client := setupRedis(t)
+	ctx := context.Background()
+	userID := uuid.New()
+	defer client.Del(ctx, "draft_rate:"+userID.String())
+	for i := int64(0); i < 2; i++ {
+		allowed, err := repo.AllowDraftCheck(ctx, userID, 2, time.Minute)
+		if err != nil || !allowed { t.Fatalf("attempt %d allowed=%v err=%v", i, allowed, err) }
+	}
+	if allowed, err := repo.AllowDraftCheck(ctx, userID, 2, time.Minute); err != nil || allowed {
+		t.Fatalf("over limit allowed=%v err=%v", allowed, err)
+	}
+	for i := 0; i < 64; i++ {
+		id := uuid.New()
+		if err := repo.EnqueueAIJob(ctx, domain.AIJob{Kind: domain.AIJobKindDraft, DraftCheckID: &id}); err != nil { t.Fatalf("enqueue %d: %v", i, err) }
+	}
+	id := uuid.New()
+	if err := repo.EnqueueAIJob(ctx, domain.AIJob{Kind: domain.AIJobKindDraft, DraftCheckID: &id}); !errors.Is(err, domain.ErrRateLimited) {
+		t.Fatalf("queue overflow error=%v", err)
+	}
+}

@@ -96,6 +96,15 @@ func (r *RedisRepository) SaveDraftText(ctx context.Context, checkID uuid.UUID, 
 	return nil
 }
 
+func (r *RedisRepository) AllowDraftCheck(ctx context.Context, userID uuid.UUID, limit int64, window time.Duration) (bool, error) {
+	key := "draft_rate:" + userID.String()
+	count, err := r.client.Eval(ctx, `local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('PEXPIRE',KEYS[1],ARGV[1]) end; return n`, []string{key}, window.Milliseconds()).Int64()
+	if err != nil {
+		return false, fmt.Errorf("rate limit draft checks: %w", err)
+	}
+	return count <= limit, nil
+}
+
 func (r *RedisRepository) GetDraftText(ctx context.Context, checkID uuid.UUID) (string, error) {
 	text, err := r.client.Get(ctx, draftTextKey(checkID)).Result()
 	if err != nil {
@@ -116,8 +125,14 @@ func (r *RedisRepository) EnqueueAIJob(ctx context.Context, job domain.AIJob) er
 	if err != nil {
 		return fmt.Errorf("enqueue ai job: %w", err)
 	}
-	if err := r.client.LPush(ctx, r.queueKey, payload).Err(); err != nil {
+	// Keep queue growth bounded; atomic with LPUSH to avoid concurrent oversubscription.
+	const maxQueueLength = 64
+	result, err := r.client.Eval(ctx, `if redis.call('LLEN',KEYS[1]) >= tonumber(ARGV[2]) then return 0 end; redis.call('LPUSH',KEYS[1],ARGV[1]); return 1`, []string{r.queueKey}, payload, maxQueueLength).Int()
+	if err != nil {
 		return fmt.Errorf("enqueue ai job: %w", err)
+	}
+	if result == 0 {
+		return fmt.Errorf("enqueue ai job: %w", domain.ErrRateLimited)
 	}
 	return nil
 }

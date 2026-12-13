@@ -7,6 +7,7 @@ import (
 	"crypto/rsa"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -55,6 +56,7 @@ func NewRouter(cfg RouterParams) (*gin.Engine, error) {
 		middleware.Logger(cfg.Logger),
 		middleware.Recovery(cfg.Logger),
 		middleware.CORS(cfg.AllowedOrigins),
+		middleware.LoginRateLimit(10, time.Minute),
 		middleware.Authenticate(policy, cfg.PublicKey),
 		middleware.Authorize(policy),
 	)
