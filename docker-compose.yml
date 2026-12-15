@@ -74,8 +74,8 @@ services:
       APP_ENV: ${LOGGER_STATUS:-production}
       LOG_LEVEL: ${LOGGER_LEVEL:-INFO}
       GRPC_PORT: 50051
-      ML_MODEL_PATH: /app/models/baseline-v1/model.onnx
-      ML_MODEL_MANIFEST_PATH: /app/models/baseline-v1/model_manifest.json
+      ML_MODEL_PATH: /app/models/baseline-v2/model.onnx
+      ML_MODEL_MANIFEST_PATH: /app/models/baseline-v2/model_manifest.json
     volumes:
       - ./backend-python/artifacts:/app/models:ro
     expose:

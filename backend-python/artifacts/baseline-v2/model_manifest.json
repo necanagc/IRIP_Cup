@@ -1,5 +1,5 @@
 {
-  "model_version": "baseline-v1",
+  "model_version": "baseline-v2",
   "model_type": "tfidf_word_char_plus_stylometry_logistic_regression",
   "model_file": "model.onnx",
   "preprocessor_file": "preprocessor.joblib",

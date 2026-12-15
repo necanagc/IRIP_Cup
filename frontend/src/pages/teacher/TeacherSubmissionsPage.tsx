@@ -259,8 +259,8 @@ export function TeacherSubmissionsPage() {
               className="h-9 rounded border border-sdo-input-border bg-white px-3 text-sm text-sdo-text focus:border-sdo-blue focus:outline-none"
             >
               <option value="all">ИИ: все</option>
-              <option value="review">ИИ: от 28% (проверка)</option>
-              <option value="high">ИИ: от 60% (высокий)</option>
+              <option value="review">ИИ: от {Math.round(AI_REVIEW_THRESHOLD * 100)}% (проверка)</option>
+              <option value="high">ИИ: от {Math.round(AI_HIGH_THRESHOLD * 100)}% (высокий)</option>
               <option value="queued">ИИ: в очереди</option>
             </select>
 

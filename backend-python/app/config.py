@@ -8,8 +8,8 @@ from dataclasses import dataclass
 class Settings:
     grpc_host: str = "0.0.0.0"
     grpc_port: int = 50051
-    model_path: str = "/app/models/baseline-v1/model.onnx"
-    manifest_path: str = "/app/models/baseline-v1/model_manifest.json"
+    model_path: str = "/app/models/baseline-v2/model.onnx"
+    manifest_path: str = "/app/models/baseline-v2/model_manifest.json"
     max_text_bytes: int = 2 * 1024 * 1024
     max_fragments: int = 256
     min_fragment_chars: int = 80
