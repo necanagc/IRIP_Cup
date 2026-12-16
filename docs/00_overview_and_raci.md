@@ -22,6 +22,7 @@
 | `09_presentation_and_vision.md` | Видение продукта, презентация и карточки инцидентов           |
 | `10_declaration.md`             | Декларация команды                                            |
 | `11_submission_checklist.md`    | Чек-лист сдачи пакета и подготовки к защите                   |
+| `12_ml_architecture.md`         | Архитектура и спецификация локального ML-индикатора           |
 | `README.md`                     | Корневой `README.md` репозитория (инструкция запуска и обзор) |
 
 ---
@@ -68,14 +69,14 @@
 | Компонент / Модуль | Капитан | Разраб. 1 (ГОСТ/UI) | Разраб. 2 (БД/API) | Разраб. 3 (Infra/Go) | ML-инженер |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | UI/UX-дизайн (макеты, адаптив под мобильное устройство) | **R** | **A / R** | C | C | I |
-| Frontend (Web UI: React + TypeScript + Vite + Tailwind CSS, чекбоксы, polling, формы) | **R** | **A / R** | R | R | I |
+| Frontend (Web UI: React + TypeScript + Vite + Tailwind CSS, выбор режима, polling, формы) | **R** | **A / R** | R | R | I |
 | Go Core: парсинг `.docx` (OOXML) и движок правил ГОСТ 7.32 (`internal/docx`, `internal/gost`) | C | **A / R** | C | **R** | I |
 | Go Core: HTTP API (Gin), JWT/RBAC, бизнес-логика, граничный ввод (`internal/transport/http`, `internal/service`) | C | C | **A / R** | **R** | I |
 | Go Core: PostgreSQL, миграции, репозитории, хранение файлов (`internal/repository`) | I | C | **A / R** | C | I |
 | Go Core: Redis-очередь, AI Worker Pool, gRPC-клиент (`internal/worker`, `internal/transport/grpc`) | **R** | I | C | **A / R** | C |
 | Python ML Service: ONNX-модель, стилометрия, `grpcio` сервер (`backend-python`) | I | I | I | C | **A / R** |
 | `.proto` и OpenAPI контракты (`contracts/`) | I | C | C | **A / R** | **R** |
-| Базовый YAML-эталон ГОСТ 7.32 и обезличенные тестовые документы (`backend-go/configs/gost_profiles`, `backend-go/testdata`) | **A / R** | **R** | C | C | I |
+| Базовый YAML-эталон ГОСТ 7.32 (`backend-go/configs/gost_profiles`) и обезличенные тестовые `.docx` для демонстрации | **A / R** | **R** | C | C | I |
 | Инфраструктура: Docker Compose, Angie Reverse Proxy, сервер деплоя (`deployments/`, `Makefile`) | C | R | C | **A / R** | C |
 
 ### 3.3. Организационные этапы, фиксация и защита
