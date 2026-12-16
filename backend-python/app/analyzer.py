@@ -52,13 +52,14 @@ class Analyzer:
                 {"min_chars": self.settings.min_fragment_chars},
             ),
         )
-        if len(fragments) < 3:
+        total_words = sum(len(fragment.text.split()) for fragment in fragments)
+        if not fragments or (len(fragments) < 3 and total_words < 150):
             return AnalyzeResponse(
                 status=AnalysisStatus.INSUFFICIENT_TEXT,
                 model_version=self.runner.version,
                 analyzed_chars=len(request.text),
                 analyzed_fragments=len(fragments),
-                message="at least three sufficiently long fragments are required",
+                message="at least three sufficiently long fragments or 150 words are required",
             )
         try:
             predictions = self.runner.predict_many([fragment.text for fragment in fragments])
@@ -87,7 +88,9 @@ class Analyzer:
             for threshold in (self.runner.review_threshold, self.runner.high_threshold)
         )
         confidence = (
-            AiConfidence.LOW if len(fragments) < 5 or near_threshold else AiConfidence.NORMAL
+            AiConfidence.LOW
+            if (len(fragments) < 3 and total_words < 300) or near_threshold
+            else AiConfidence.NORMAL
         )
         evidence = self._top_evidence(fragments, predictions)
         return AnalyzeResponse(

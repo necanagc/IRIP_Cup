@@ -7,7 +7,7 @@ from unittest import mock
 from app.analyzer import Analyzer
 from app.config import Settings
 from app.model import ModelPrediction
-from app.preprocessing import normalize_text, segment_text
+from app.preprocessing import is_code_or_noise_paragraph, normalize_text, segment_text
 from app.schemas import AnalysisStatus, AnalyzeRequest
 
 
@@ -44,11 +44,64 @@ class SegmentTextTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             segment_text("long enough text", max_chars=100, overlap_chars=100)
 
+    def test_code_and_table_noise_are_filtered_without_breaking_offsets(self) -> None:
+        self.assertTrue(
+            is_code_or_noise_paragraph(
+                "def predict(x): return {'score': float(x)} # compute probability"
+            )
+        )
+        self.assertTrue(
+            is_code_or_noise_paragraph(
+                "SELECT id, status FROM submissions WHERE status = 'done' ORDER BY id;"
+            )
+        )
+        self.assertTrue(
+            is_code_or_noise_paragraph("Параметр | Значение | Комментарий | Единица")
+        )
+        self.assertFalse(
+            is_code_or_noise_paragraph(
+                "В данном разделе описывается интеграция PostgreSQL и gRPC для проверки работ."
+            )
+        )
+
+        text = "\n\n".join(
+            [
+                "Первый связный абзац текста работы, описывающий постановку задачи и выбранные методы исследования.",
+                "func main() { http.ListenAndServe(\":8080\", nil); fmt.Println(\"ok\") }",
+                "Второй связный абзац текста работы, раскрывающий архитектуру решения и результаты экспериментов.",
+            ]
+        )
+        normalized = normalize_text(text)
+        fragments = segment_text(text, min_chars=80, target_chars=1200)
+
+        self.assertEqual(len(fragments), 2)
+        for fragment in fragments:
+            self.assertNotIn("ListenAndServe", fragment.text)
+            self.assertEqual(
+                normalized[fragment.start_char : fragment.end_char], fragment.text
+            )
+
+    def test_short_adjacent_paragraphs_merge_with_exact_offsets(self) -> None:
+        paragraphs = [
+            f"Абзац {index}. " + ("Подробное описание метода исследования и полученных результатов. " * 3)
+            for index in range(4)
+        ]
+        text = "\n\n".join(paragraphs)
+        normalized = normalize_text(text)
+
+        fragments = segment_text(text, min_chars=80, target_chars=500, max_chars=2000)
+
+        self.assertEqual(len(fragments), 2)
+        for fragment in fragments:
+            self.assertEqual(
+                normalized[fragment.start_char : fragment.end_char], fragment.text
+            )
+
 
 class AnalyzerTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.text = "\n".join(
-            [f"Абзац {index}. " + ("Это достаточно длинный текст. " * 8) for index in range(3)]
+        self.text = "\n\n".join(
+            [f"Абзац {index}. " + ("Это достаточно длинный связный текст курсовой работы. " * 22) for index in range(3)]
         )
 
     def test_returns_document_score_and_ranked_evidence(self) -> None:

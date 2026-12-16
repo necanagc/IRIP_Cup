@@ -202,8 +202,13 @@ func TestChecker_ValidGoldenDocumentPasses(t *testing.T) {
 		t.Fatalf("expected golden document to pass cleanly, got status=%s errors=%d warnings=%d",
 			report.Status, report.ErrorsCount, report.WarningsCount)
 	}
-	if !strings.Contains(text, "Актуальность работы") || !strings.Contains(text, "Параметр | Значение") {
-		t.Fatalf("extracted text missing expected content: %q", text)
+	if !strings.Contains(text, "Актуальность работы") {
+		t.Fatalf("extracted text missing expected body prose: %q", text)
+	}
+	for _, forbidden := range []string{"Параметр | Значение", "ТИТУЛЬНЫЙ ЛИСТ", "ГОСТ 7.32-2017", "Описание структуры базы данных"} {
+		if strings.Contains(text, forbidden) {
+			t.Fatalf("extracted ML text should exclude non-body content %q, got: %q", forbidden, text)
+		}
 	}
 }
 

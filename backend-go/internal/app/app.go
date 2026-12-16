@@ -168,7 +168,6 @@ func Run(ctx context.Context) error {
 	logger.Info("synced gost profiles", zap.Int("count", len(gostProfiles)))
 
 	docxParser := docx.NewParser(uploadLimits)
-	textExtractor := docx.NewExtractor(uploadLimits)
 	gostChecker := gost.NewChecker(docxParser, gost.WithPreloadedProfiles(parsedProfiles))
 
 	submissionSvc := service.NewSubmissionService(service.SubmissionDeps{
@@ -176,7 +175,7 @@ func Run(ctx context.Context) error {
 		Files:    fileRepo,
 		Redis:    redisRepo,
 		Gost:     gostChecker,
-		Text:     textExtractor,
+		Text:     gostChecker,
 		Limits:   uploadLimits,
 		DraftTTL: cfg.Redis.EphemeralCheckTTL,
 		Logger:   logger,
@@ -190,7 +189,7 @@ func Run(ctx context.Context) error {
 		mlClient,
 		cfg.ML.WorkerConcurrency,
 		logger,
-		worker.WithDomainTextExtractor(textExtractor),
+		worker.WithDomainTextExtractor(gostChecker),
 	)
 
 	handler := handlers.NewHandler(handlers.HandlerParams{

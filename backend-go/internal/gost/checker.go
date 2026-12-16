@@ -19,6 +19,7 @@ type Checker struct {
 var (
 	_ domain.GostChecker        = (*Checker)(nil)
 	_ domain.GostAndTextChecker = (*Checker)(nil)
+	_ domain.TextExtractor      = (*Checker)(nil)
 )
 
 // Option customizes a Checker instance.
@@ -78,8 +79,24 @@ func (c *Checker) Check(ctx context.Context, profile domain.GostProfile, data []
 	return c.CheckDocument(cfg, doc), nil
 }
 
+// ExtractText parses the .docx payload and returns clean main-body prose for the
+// ML service, excluding title pages, TOC, tables, formulas, code listings,
+// bibliography, and appendices.
+func (c *Checker) ExtractText(ctx context.Context, data []byte) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	doc, err := c.parser.Parse(ctx, data)
+	if err != nil {
+		return "", err
+	}
+	cfg := c.cache.defaultConfig()
+	ad := Analyze(doc, cfg)
+	return ad.ExtractMLText(cfg), nil
+}
+
 // CheckAndExtractText parses the .docx payload once, runs GOST checks, and extracts
-// normalized plain text for the ML service without re-reading the archive.
+// clean main-body prose for the ML service without re-reading the archive.
 func (c *Checker) CheckAndExtractText(ctx context.Context, profile domain.GostProfile, data []byte) (domain.GostReport, string, error) {
 	if err := ctx.Err(); err != nil {
 		return domain.GostReport{}, "", err
@@ -92,14 +109,19 @@ func (c *Checker) CheckAndExtractText(ctx context.Context, profile domain.GostPr
 	if err != nil {
 		return domain.GostReport{}, "", err
 	}
-	report := c.CheckDocument(cfg, doc)
-	text := doc.PlainText()
+	ad := Analyze(doc, cfg)
+	report := c.checkAnalyzed(ad, cfg)
+	text := ad.ExtractMLText(cfg)
 	return report, text, nil
 }
 
 // CheckDocument evaluates a pre-parsed *docx.Document against a *ProfileConfig.
 func (c *Checker) CheckDocument(cfg *ProfileConfig, doc *docx.Document) domain.GostReport {
 	ad := Analyze(doc, cfg)
+	return c.checkAnalyzed(ad, cfg)
+}
+
+func (c *Checker) checkAnalyzed(ad *AnalyzedDocument, cfg *ProfileConfig) domain.GostReport {
 	collector := newIssueCollector(c.maxPerRuleChapter)
 
 	for _, rule := range c.rules {
