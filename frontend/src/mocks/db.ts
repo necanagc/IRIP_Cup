@@ -21,7 +21,7 @@ export const MOCK_ACCOUNTS: Record<string, MockAccount> = {
       login: 'student',
       role: 'student',
       display_name: 'Иванов Иван Алексеевич',
-      group_name: 'ИКБО-01-24',
+      group_name: 'ДЕМО-01-00',
       created_at: '2026-09-01T09:00:00Z',
     },
   },
@@ -142,7 +142,7 @@ const initialSubmissions: Record<string, SubmissionDetail> = {
     student: {
       id: '11111111-1111-4111-8111-111111111112',
       display_name: 'Сидорова Мария Викторовна',
-      group_name: 'ИКБО-01-24',
+      group_name: 'ДЕМО-01-00',
     },
     file_name: 'sidorova_kr.docx',
     file_format: 'docx',
@@ -205,12 +205,12 @@ export const mockExtraStudents: { id: string; display_name: string; group_name: 
   {
     id: '11111111-1111-4111-8111-111111111113',
     display_name: 'Козлов Дмитрий Сергеевич',
-    group_name: 'ИКБО-02-24',
+    group_name: 'ДЕМО-02-00',
   },
   {
     id: '11111111-1111-4111-8111-111111111114',
     display_name: 'Соколова Анна Павловна',
-    group_name: 'ИКБО-02-24',
+    group_name: 'ДЕМО-02-00',
   },
 ]
 
@@ -325,12 +325,12 @@ export function buildTeacherListItems(): StudentSubmissionListItem[] {
     {
       id: MOCK_ACCOUNTS.student.user.id,
       display_name: MOCK_ACCOUNTS.student.user.display_name,
-      group_name: MOCK_ACCOUNTS.student.user.group_name ?? 'ИКБО-01-24',
+      group_name: MOCK_ACCOUNTS.student.user.group_name ?? 'ДЕМО-01-00',
     },
     {
       id: '11111111-1111-4111-8111-111111111112',
       display_name: 'Сидорова Мария Викторовна',
-      group_name: 'ИКБО-01-24',
+      group_name: 'ДЕМО-01-00',
     },
     ...mockExtraStudents,
   ]
