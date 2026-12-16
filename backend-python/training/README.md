@@ -43,7 +43,7 @@ python backend-python/training/prepare_dataset.py \
 ```bash
 PYTHONPATH=backend-python python3 -m training.train_baseline \
   --data-dir backend-python/training/data/processed \
-  --output-dir backend-python/models/baseline-v1
+  --output-dir backend-python/models/baseline-v2
 ```
 
 Обучение выполняется на фрагментах до 2 000 символов с перекрытием 200
@@ -64,8 +64,10 @@ python3 -m pip install -r backend-python/requirements.txt
 Для полного запуска создаются `model.onnx`, `preprocessor.joblib`,
 `classifier.joblib`, `metrics.json` и `model_manifest.json`. ONNX экспорт
 проверяется сравнением вероятностей с scikit-learn на примерах test.
-Каталог `backend-python/models/` подключён в compose-контейнер только для
-чтения и исключён из Git.
+Локальный каталог для экспериментов `backend-python/models/` исключён из Git,
+а закоммиченные веса текущего бейзлайна (`baseline-v2`) лежат в
+`backend-python/artifacts/baseline-v2/` и монтируются в compose-контейнер как
+`/app/models` только для чтения.
 `metrics.json` содержит confusion matrix, ROC-AUC, PR-AUC, F1, precision,
 recall и Brier score на уровне документов. Для проверки метрик без ONNX
 зависимостей можно добавить `--metrics-only`; такой запуск не создаёт модель

@@ -95,7 +95,7 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <mxCell id="e_svc_gost" value="ParsedDocument ⇄ CheckReport" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fontColor=#1e3a5f;labelBackgroundColor=#f8fbff;labelBorderColor=none;startArrow=block;startFill=1;startSize=6;endArrow=block;endFill=1;endSize=7;strokeColor=#2563eb;strokeWidth=1.5;exitX=1;exitY=0.66;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="go_core" source="go_service" target="go_gost">
+        <mxCell id="e_svc_gost" value="Document ⇄ GostReport" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fontColor=#1e3a5f;labelBackgroundColor=#f8fbff;labelBorderColor=none;startArrow=block;startFill=1;startSize=6;endArrow=block;endFill=1;endSize=7;strokeColor=#2563eb;strokeWidth=1.5;exitX=1;exitY=0.66;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="go_core" source="go_service" target="go_gost">
           <mxGeometry x="0.28" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="355" y="279" />
