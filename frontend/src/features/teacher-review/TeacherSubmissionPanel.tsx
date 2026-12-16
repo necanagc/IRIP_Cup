@@ -112,10 +112,10 @@ export function TeacherSubmissionPanel({ submissionId, onBack }: TeacherSubmissi
       : null
 
   return (
-    <div className="space-y-5 rounded-md border border-sdo-border bg-white p-5">
+    <div className="min-w-0 space-y-5 rounded-md border border-sdo-border bg-white p-5">
       <div className="space-y-2 border-b border-sdo-border pb-4">
         <div className="flex items-start justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             {onBack ? (
               <button
                 type="button"
@@ -125,7 +125,7 @@ export function TeacherSubmissionPanel({ submissionId, onBack }: TeacherSubmissi
                 ← Назад к списку студентов
               </button>
             ) : null}
-            <h2 className="text-lg font-bold text-sdo-text">
+            <h2 className="text-lg font-bold text-sdo-text wrap-anywhere">
               {detail.student.display_name}
             </h2>
             {detail.student.group_name ? (
@@ -133,7 +133,7 @@ export function TeacherSubmissionPanel({ submissionId, onBack }: TeacherSubmissi
             ) : null}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <SubmissionStatusPill status={detail.display_status} />
             {onBack ? (
               <button
@@ -149,7 +149,7 @@ export function TeacherSubmissionPanel({ submissionId, onBack }: TeacherSubmissi
         </div>
 
         <dl className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
-          <div className="sm:col-span-2">
+          <div className="min-w-0 sm:col-span-2">
             <dt className="text-[11px] font-medium text-sdo-muted">Файл</dt>
             <dd className="truncate font-semibold text-sdo-text" title={detail.file_name}>
               {detail.file_name}
@@ -204,7 +204,7 @@ export function TeacherSubmissionPanel({ submissionId, onBack }: TeacherSubmissi
                 </span>
               </div>
               {detail.gost_report.issues[0] ? (
-                <p className="text-xs text-sdo-muted text-pretty">
+                <p className="text-xs text-sdo-muted text-pretty wrap-anywhere">
                   {detail.gost_report.issues[0].chapter || 'Весь документ'}: {detail.gost_report.issues[0].message}
                 </p>
               ) : null}
@@ -252,7 +252,7 @@ export function TeacherSubmissionPanel({ submissionId, onBack }: TeacherSubmissi
                 />
               ) : null}
               {detail.ai_report.flagged_chunks[0] ? (
-                <p className="line-clamp-2 text-xs text-sdo-muted">
+                <p className="line-clamp-2 text-xs text-sdo-muted wrap-anywhere">
                   Фрагмент: «{detail.ai_report.flagged_chunks[0].quote}»
                 </p>
               ) : null}

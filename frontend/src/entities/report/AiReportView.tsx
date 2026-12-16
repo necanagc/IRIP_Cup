@@ -78,7 +78,7 @@ export function AiReportView({
       ) : null}
 
       {(report.status === 'unavailable' || report.status === 'failed') ? (
-        <p className="text-sm text-sdo-muted text-pretty">
+        <p className="text-sm text-sdo-muted text-pretty wrap-anywhere">
           {report.message || 'ИИ-модуль временно недоступен. Проверка по ГОСТ 7.32 и сдача работы работают в обычном режиме.'}
         </p>
       ) : null}
@@ -107,9 +107,9 @@ export function AiReportView({
                 {report.flagged_chunks.map((chunk, idx) => (
                   <li
                     key={`${chunk.start_char}-${chunk.end_char}-${idx}`}
-                    className="py-3 text-sm first:pt-1 last:pb-1"
+                    className="min-w-0 py-3 text-sm first:pt-1 last:pb-1"
                   >
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-sdo-muted tabular-nums">
                         Фрагмент №{idx + 1}
                       </span>
@@ -117,7 +117,7 @@ export function AiReportView({
                         Вероятность: {formatAiProbability(chunk.ai_probability)}
                       </StatusPill>
                     </div>
-                    <p className="text-sm leading-relaxed text-sdo-text text-pretty">«{chunk.quote}»</p>
+                    <p className="text-sm leading-relaxed text-sdo-text text-pretty wrap-anywhere">«{chunk.quote}»</p>
                   </li>
                 ))}
               </ul>

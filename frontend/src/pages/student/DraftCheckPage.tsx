@@ -96,8 +96,8 @@ export function DraftCheckPage() {
       userSubtitle={user?.group_name ?? 'Студент'}
       onLogout={logout}
     >
-      <div className="grid grid-cols-1 gap-7 lg:grid-cols-[1fr_328px]">
-        <div className="space-y-6 rounded-md border border-sdo-border bg-white p-5 sm:p-7">
+      <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1fr)_328px]">
+        <div className="min-w-0 space-y-6 rounded-md border border-sdo-border bg-white p-5 sm:p-7">
           <h1 className="text-[22px] font-bold text-sdo-text text-balance">
             Самопроверка черновика
           </h1>
@@ -165,18 +165,18 @@ export function DraftCheckPage() {
 
           {report ? (
             <div className="space-y-6 border-t border-sdo-border pt-6">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
-                  <div>
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <dl className="grid min-w-0 flex-1 grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+                  <div className="min-w-0">
                     <dt className="text-xs font-medium text-sdo-muted">Файл</dt>
-                    <dd className="font-semibold text-sdo-text">{report.file_name}</dd>
+                    <dd className="font-semibold text-sdo-text wrap-anywhere">{report.file_name}</dd>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <dt className="text-xs font-medium text-sdo-muted">Проверено</dt>
                     <dd className="text-sdo-text tabular-nums">{formatDateTime(report.created_at)}</dd>
                   </div>
                   {report.expires_at ? (
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-xs font-medium text-sdo-muted">Хранится до</dt>
                       <dd className="text-sdo-text tabular-nums">{formatDateTime(report.expires_at)}</dd>
                     </div>
@@ -186,7 +186,7 @@ export function DraftCheckPage() {
                 <button
                   type="button"
                   onClick={clearReport}
-                  className="text-xs font-medium text-sdo-muted hover:text-sdo-text hover:underline"
+                  className="shrink-0 text-xs font-medium text-sdo-muted hover:text-sdo-text hover:underline"
                 >
                   Очистить
                 </button>
@@ -204,7 +204,7 @@ export function DraftCheckPage() {
           ) : null}
         </div>
 
-        <aside className="h-fit space-y-4 rounded-md border border-sdo-border bg-white p-5">
+        <aside className="h-fit min-w-0 space-y-4 rounded-md border border-sdo-border bg-white p-5">
           <h2 className="text-base font-bold text-sdo-text">Условия проверки</h2>
           {topicQuery.isLoading ? (
             <LoadingSkeleton lines={3} />
@@ -216,14 +216,14 @@ export function DraftCheckPage() {
             <dl className="space-y-3 text-sm">
               <div>
                 <dt className="text-xs font-medium text-sdo-muted">Эталон</dt>
-                <dd className="font-medium text-sdo-text">
+                <dd className="font-medium text-sdo-text wrap-anywhere">
                   {topicQuery.data.gost_profile.name}
                 </dd>
               </div>
               {topicQuery.data.gost_profile.department ? (
                 <div>
                   <dt className="text-xs font-medium text-sdo-muted">Кафедра</dt>
-                  <dd className="text-sdo-text">
+                  <dd className="text-sdo-text wrap-anywhere">
                     {topicQuery.data.gost_profile.department}
                   </dd>
                 </div>

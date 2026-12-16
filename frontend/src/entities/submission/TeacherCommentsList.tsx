@@ -30,7 +30,7 @@ export function TeacherCommentsList({
         <li
           key={comment.id}
           className={cn(
-            'space-y-2 py-3.5 first:pt-1 last:pb-1',
+            'min-w-0 space-y-2 py-3.5 first:pt-1 last:pb-1',
             comment.is_for_current_version ? '' : 'opacity-75',
           )}
         >
@@ -47,7 +47,7 @@ export function TeacherCommentsList({
               {comment.is_for_current_version ? 'К текущей версии' : 'К прошлой версии'}
             </StatusPill>
           </div>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-sdo-text text-pretty">
+          <p className="whitespace-pre-wrap text-sm leading-relaxed text-sdo-text text-pretty wrap-anywhere">
             {comment.comment_text}
           </p>
         </li>

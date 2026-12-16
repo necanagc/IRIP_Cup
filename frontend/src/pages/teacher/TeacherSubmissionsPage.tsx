@@ -187,10 +187,10 @@ export function TeacherSubmissionsPage() {
       userSubtitle="Преподаватель"
       onLogout={logout}
     >
-      <div className={cn('grid grid-cols-1 gap-6', submissionId ? 'lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_436px]' : '')}>
+      <div className={cn('grid grid-cols-1 gap-6', submissionId ? 'lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_436px]' : '')}>
         <div
           className={cn(
-            'space-y-4 rounded-md border border-sdo-border bg-white p-5 sm:p-6',
+            'min-w-0 space-y-4 rounded-md border border-sdo-border bg-white p-5 sm:p-6',
             submissionId ? 'hidden md:block' : '',
           )}
         >

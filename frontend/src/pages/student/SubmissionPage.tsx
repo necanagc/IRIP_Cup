@@ -108,8 +108,8 @@ export function SubmissionPage() {
           </AlertBanner>
         ) : null}
 
-        <div className="grid grid-cols-1 gap-7 lg:grid-cols-[1fr_328px]">
-          <div className="space-y-6">
+        <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1fr)_328px]">
+          <div className="min-w-0 space-y-6">
             <section className="space-y-5 rounded-md border border-sdo-border bg-white p-5 sm:p-7">
               <h1 className="text-[22px] font-bold text-sdo-text text-balance">
                 Сдача работы
@@ -139,17 +139,17 @@ export function SubmissionPage() {
                   </div>
 
                   <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-xs font-medium text-sdo-muted">Файл</dt>
                       <dd className="truncate font-semibold text-sdo-text" title={submission.file_name}>
                         {submission.file_name}
                       </dd>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-xs font-medium text-sdo-muted">Дата загрузки</dt>
                       <dd className="text-sdo-text tabular-nums">{formatDateTime(submission.uploaded_at)}</dd>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-xs font-medium text-sdo-muted">Попытка</dt>
                       <dd className="text-sdo-text tabular-nums">№{submission.upload_count}</dd>
                     </div>
@@ -200,7 +200,7 @@ export function SubmissionPage() {
             ) : null}
           </div>
 
-          <aside className="h-fit space-y-4 rounded-md border border-sdo-border bg-white p-5">
+          <aside className="h-fit min-w-0 space-y-4 rounded-md border border-sdo-border bg-white p-5">
             <h2 className="text-base font-bold text-sdo-text">Комментарии преподавателя</h2>
             <TeacherCommentsList comments={submission?.comments ?? []} />
           </aside>
@@ -221,7 +221,7 @@ export function SubmissionPage() {
                 ? 'Перезаписать оценённую работу?'
                 : 'Заменить загруженную работу?'}
             </AlertDialog.Title>
-            <AlertDialog.Description className="text-sm text-sdo-muted text-pretty">
+            <AlertDialog.Description className="text-sm text-sdo-muted text-pretty wrap-anywhere">
               {submission?.display_status === 'evaluated'
                 ? `Преподаватель уже оценил текущую версию. Если вы загрузите новый файл «${pendingReplaceFile?.name}», старый файл будет заменён, а статус сбросится в «Не оценена».`
                 : `Текущий файл «${submission?.file_name}» будет безвозвратно заменён на «${pendingReplaceFile?.name}».`}
