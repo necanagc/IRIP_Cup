@@ -42,7 +42,7 @@
           <mxGeometry x="420" y="185" width="255" height="100" as="geometry" />
         </mxCell>
 
-        <mxCell id="go_gost" value="gost (Rule Engine &amp; Loader)&#xa;gopkg.in/yaml.v3 · loader.go (GOST_PROFILES_DIR)&#xa;алгоритмический нормоконтроль ГОСТ 7.32" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10.5;fillColor=#ffffff;strokeColor=#6c8ebf;fontColor=#0f172a;strokeWidth=1.5;" vertex="1" parent="go_core">
+        <mxCell id="go_gost" value="gost (Rule Engine &amp; ML Text)&#xa;gopkg.in/yaml.v3 · loader.go (GOST_PROFILES_DIR)&#xa;ГОСТ 7.32 + ExtractMLText (основная проза для ML)" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fillColor=#ffffff;strokeColor=#6c8ebf;fontColor=#0f172a;strokeWidth=1.5;" vertex="1" parent="go_core">
           <mxGeometry x="735" y="185" width="250" height="100" as="geometry" />
         </mxCell>
 
@@ -128,9 +128,12 @@
           </mxGeometry>
         </mxCell>
 
-        <mxCell id="e_worker_docx" value="extract text" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#1e3a5f;labelBackgroundColor=#f8fbff;labelBorderColor=none;dashed=1;dashPattern=5 3;endArrow=block;endFill=1;endSize=7;strokeColor=#6c8ebf;strokeWidth=1.4;exitX=0.42;exitY=0;exitDx=0;exitDy=0;entryX=0.295;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="go_core" source="go_worker" target="go_docx">
-          <mxGeometry x="-0.62" y="-50" relative="1" as="geometry">
-            <mxPoint as="offset" />
+        <mxCell id="e_worker_gost" value="extract ML prose" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#1e3a5f;labelBackgroundColor=#f8fbff;labelBorderColor=none;dashed=1;dashPattern=5 3;endArrow=block;endFill=1;endSize=7;strokeColor=#6c8ebf;strokeWidth=1.4;exitX=0.82;exitY=0;exitDx=0;exitDy=0;entryX=0.82;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="go_core" source="go_worker" target="go_gost">
+          <mxGeometry x="0.65" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="622" y="370" />
+              <mxPoint x="940" y="370" />
+            </Array>
           </mxGeometry>
         </mxCell>
 
