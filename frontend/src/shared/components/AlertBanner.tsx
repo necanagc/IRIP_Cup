@@ -36,9 +36,9 @@ export function AlertBanner({
         className,
       )}
     >
-      <div className="flex items-start gap-2.5">
+      <div className="flex min-w-0 items-start gap-2.5">
         <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <div className="text-pretty">
+        <div className="min-w-0 text-pretty wrap-anywhere">
           {title ? <span className="font-semibold">{title}: </span> : null}
           <span>{children}</span>
         </div>

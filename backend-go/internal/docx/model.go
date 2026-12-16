@@ -95,7 +95,8 @@ type Paragraph struct {
 	Fields               []WordField
 	Hyperlinks           []Hyperlink
 	HasDrawing           bool
-	HasFloatingDrawing   bool // true when paragraph drawing uses floating <wp:anchor> without <wp:inline>
+	HasFloatingDrawing   bool         // true when paragraph drawing uses floating <wp:anchor> without <wp:inline>
+	TextBoxParagraphs    []*Paragraph // paragraphs nested inside <w:drawing>/<w:pict> text boxes (e.g. grouped figure captions)
 	HasMath              bool
 	IsMathBlock          bool   // wrapped in m:oMathPara
 	MathAlignment        string // effective alignment of m:oMathPara ("center", "left", "right")

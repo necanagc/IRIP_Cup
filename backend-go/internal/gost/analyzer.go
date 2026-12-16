@@ -252,6 +252,8 @@ var (
 	reXRefSection            = regexp.MustCompile(`(?i)(?:^|[^\p{L}])(?:раздел[а-яё]*|подраздел[а-яё]*|пункт[а-яё]*|п\.|пп\.)\s+(\d+(?:\.\d+){0,3})(?:[^\d.]|$)`)
 	reLegalSectionContext    = regexp.MustCompile(`(?i)^[\s,;]*(?:настоящ[а-яё]*\s+стать|стать[а-яё]+|ст\.|федеральн[а-яё]*\s+закон|закон[а-яё]*|договор[а-яё]*|гост|стандарт[а-яё]*|iso\s*\d|rfc\s*\d|тк\s+рф|гк\s+рф|ук\s+рф|нк\s+рф|коап|постановлен[а-яё]*|приказ[а-яё]*|положен[а-яё]*|части\s+\d|ч\.\s*\d|(?:тз|меню)(?:[^\p{L}]|$)|списк[а-яё]*|документац[а-яё]*|спецификац[а-яё]*|инструкц[а-яё]*|руководств[а-яё]*|регламент[а-яё]*|устав[а-яё]*|политик[а-яё]*|соглашен[а-яё]*|сайт[а-яё]*|каталог[а-яё]*|кабинет[а-яё]*|анкет[а-яё]*|опрос[а-яё]*|алгоритм[а-яё]*|чек-лист[а-яё]*|план[а-яё]*|таблиц[а-яё]*|рисунк[а-яё]*|методик[а-яё]*|правил[а-яё]*|требован[а-яё]*|этап[а-яё]*|перечн[а-яё]*)`)
 	reExternalSecBeforeCtx   = regexp.MustCompile(`(?i)(?:гост\s+[\d.\-]+|фз|закон[а-яё]*|кодекс[а-яё]*|тз|спецификац[а-яё]*|документац[а-яё]*|договор[а-яё]*|стандарт[а-яё]*|инструкц[а-яё]*|регламент[а-яё]*|руководств[а-яё]*)\s*[\(,]*\s*$`)
+	reMenuItemBeforeCtx      = regexp.MustCompile(`(?i)(?:ввод[а-яё]*|введ[а-яё]*|выбор[а-яё]*|выбер[а-яё]*|выбра[а-яё]*|нажати[а-яё]*|нажа[а-яё]*)\s*$`)
+	reMenuWordInContext      = regexp.MustCompile(`(?i)(?:^|[^\p{L}])меню(?:$|[^\p{L}])`)
 	reExternalStandardWindow = regexp.MustCompile(`(?i)(?:^|[^\p{L}])(?:гост|санпин|снип|сп\s+\d|фз|тк\s+рф|гк\s+рф|ук\s+рф|нк\s+рф|коап|iso\s*\d|rfc\s*\d)(?:[^\p{L}]|$)`)
 	reXRefFormula            = regexp.MustCompile(`(?i)(?:^|[^\p{L}])(?:формул[а-яё]*|уравнени[а-яё]*|выражени[а-яё]*)\s+(\(?\s*(?:[А-ЯЁA-Z]\.\d+|\d+(?:\.\d+)?)\s*\)?(?:(?:\s*,\s*|\s+и\s+|[–—\-−])\(?\s*(?:[А-ЯЁA-Z]\.\d+|\d+(?:\.\d+)?)\s*\)?)*)(?:[^\p{L}\d/%+\-]|$)`)
 	reSquareCite             = regexp.MustCompile(`\[(\d+(?:\s*[,;–\-—]\s*\d+)*(?:\s*,\s*(?:с\.|стр\.|С\.|п\.|разд\.|гл\.|pp?\.?)\s*[\d.\s–\-—]+)?(?:\s*;\s*\d+(?:\s*[,–\-—]\s*\d+)*(?:\s*,\s*(?:с\.|стр\.|С\.|п\.|разд\.|гл\.|pp?\.?)\s*[\d.\s–\-—]+)?)*)\]`)
@@ -745,10 +747,13 @@ func classifyObjects(ad *AnalyzedDocument, cfg *ProfileConfig) {
 			continue
 		}
 		p := blk.Paragraph
+		// Check whether this drawing paragraph already carries a caption directly or inside a grouped <w:txbxContent>.
+		inlineCaption := tryParseCaption(p, ad.BlockChap[i], "figure", true, cfg.Figures.CaptionStyle)
+		txbxCaption := findDrawingTextBoxCaption(p, ad.BlockChap[i], cfg.Figures.CaptionStyle)
 		// Skip inline icons/symbols embedded inside ordinary prose paragraphs, and skip prose paragraphs
 		// that merely carry a floating <wp:anchor> image anchored to them (not a standalone figure paragraph).
 		pTrimmed := normSpaces(strings.TrimSpace(p.Text))
-		if tryParseCaption(p, ad.BlockChap[i], "figure", true, cfg.Figures.CaptionStyle) == nil {
+		if inlineCaption == nil && txbxCaption == nil {
 			if (p.HasFloatingDrawing && pTrimmed != "" && hasLettersOrDigits(pTrimmed)) ||
 				(pTrimmed != "" && !strings.Contains(p.Text, "\n") && utf8.RuneCountInString(pTrimmed) > 30) {
 				continue
@@ -757,9 +762,11 @@ func classifyObjects(ad *AnalyzedDocument, cfg *ProfileConfig) {
 		ad.BlockZone[i] = ZoneFigures
 		ad.ParaZone[p.Index] = ZoneFigures
 
-		// Composite figure: consecutive drawing paragraphs immediately followed by another drawing paragraph share the final caption.
-		if nextIdx := nextNonEmptyParagraph(blocks, i+1, 2); nextIdx >= 0 && blocks[nextIdx].Paragraph.HasDrawing && tryParseCaption(p, ad.BlockChap[i], "figure", true, cfg.Figures.CaptionStyle) == nil {
-			continue
+		// Composite figure: consecutive drawing paragraphs on the same page immediately followed by another drawing paragraph share the final caption.
+		if inlineCaption == nil && txbxCaption == nil && !p.HasInlinePageBreak {
+			if nextIdx := nextNonEmptyParagraph(blocks, i+1, 2); nextIdx >= 0 && blocks[nextIdx].Paragraph.HasDrawing && !blocks[nextIdx].Paragraph.StartsNewPage() {
+				continue
+			}
 		}
 
 		fig := &FigureInfo{
@@ -767,12 +774,15 @@ func classifyObjects(ad *AnalyzedDocument, cfg *ProfileConfig) {
 			Chapter:    ad.BlockChap[i],
 			BlockIndex: i,
 		}
-		// Case 1: Drawing and caption live in the same paragraph (e.g. inline image + "Рисунок Б.1 — ...").
-		if cp := tryParseCaption(p, ad.BlockChap[i], "figure", true, cfg.Figures.CaptionStyle); cp != nil {
-			fig.Caption = cp
+		// Case 1: Drawing and caption live in the same paragraph (inline image + caption) or inside a grouped drawing text box.
+		if inlineCaption != nil {
+			fig.Caption = inlineCaption
 			claimed[i] = true
 			ad.BlockZone[i] = ZoneCaptions
 			ad.ParaZone[p.Index] = ZoneCaptions
+		} else if txbxCaption != nil {
+			fig.Caption = txbxCaption
+			claimed[i] = true
 		} else if capIdx := nextNonEmptyParagraph(blocks, i+1, 2); capIdx >= 0 && !claimed[capIdx] {
 			// Case 2: Look below (skipping at most 1 empty paragraph) for figure caption,
 			// or allow GOST §6.5.7 explanatory legend lines ("1 — датчик; 2 — контроллер") between drawing and caption.
@@ -1280,6 +1290,11 @@ func extractCrossReferences(ad *AnalyzedDocument, cfg *ProfileConfig) {
 			if reLegalSectionContext.MatchString(txt[idx[3]:]) || reExternalSecBeforeCtx.MatchString(before) || hasExternalStandardInSentence(before) {
 				continue
 			}
+			// Skip UI/console menu references like "при вводе пункта 6 выведена ошибка меню" or "при выборе пункта 3".
+			lowMatch := strings.ToLower(strings.TrimSpace(fullMatch))
+			if strings.HasPrefix(lowMatch, "пункт") && (reMenuItemBeforeCtx.MatchString(before) || reMenuWordInContext.MatchString(txt)) {
+				continue
+			}
 			ad.CrossRefs = append(ad.CrossRefs, &CrossRefInfo{
 				Kind:       XRefSection,
 				Target:     target,
@@ -1765,6 +1780,18 @@ func parseTOCEntry(p *docx.Paragraph, chap *string) *TOCEntryInfo {
 		entry.HasDotLeader = true
 	}
 	return entry
+}
+
+func findDrawingTextBoxCaption(p *docx.Paragraph, chap *string, rule CaptionStyleRule) *ParsedCaption {
+	if p == nil || len(p.TextBoxParagraphs) == 0 {
+		return nil
+	}
+	for _, tp := range p.TextBoxParagraphs {
+		if cp := tryParseCaption(tp, chap, "figure", true, rule); cp != nil {
+			return cp
+		}
+	}
+	return nil
 }
 
 func tryParseCaption(p *docx.Paragraph, chap *string, kind string, adjacentToObject bool, rule CaptionStyleRule) *ParsedCaption {

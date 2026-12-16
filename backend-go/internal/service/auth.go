@@ -23,6 +23,14 @@ type AuthService struct {
 	// Защита от перебора логинов по времени ответа.
 	dummyHash     string
 	dummyHashOnce sync.Once
+	argonSlots    chan struct{}
+	loginMu       sync.Mutex
+	loginAttempts map[string]loginWindow
+}
+
+type loginWindow struct {
+	started time.Time
+	count   int
 }
 
 var _ domain.AuthService = (*AuthService)(nil)
@@ -35,15 +43,27 @@ func NewAuthService(
 	logger *zap.Logger,
 ) *AuthService {
 	return &AuthService{
-		db:         db,
-		hasher:     hasher,
-		tokens:     tokens,
-		refreshTTL: refreshTTL,
-		logger:     logger,
+		db:            db,
+		hasher:        hasher,
+		tokens:        tokens,
+		refreshTTL:    refreshTTL,
+		logger:        logger,
+		argonSlots:    make(chan struct{}, 8),
+		loginAttempts: make(map[string]loginWindow),
 	}
 }
 
 func (s *AuthService) Login(ctx context.Context, login, password string) (domain.AuthResult, error) {
+	login = strings.ToLower(strings.TrimSpace(login))
+	if !s.allowLogin(login) {
+		return domain.AuthResult{}, domain.ErrRateLimited
+	}
+	select {
+	case s.argonSlots <- struct{}{}:
+		defer func() { <-s.argonSlots }()
+	case <-ctx.Done():
+		return domain.AuthResult{}, ctx.Err()
+	}
 	user, err := s.db.GetUserByLogin(ctx, strings.TrimSpace(login))
 	if errors.Is(err, domain.ErrNotFound) {
 		s.verifyDummy(password)
@@ -69,6 +89,34 @@ func (s *AuthService) Login(ctx context.Context, login, password string) (domain
 		return domain.AuthResult{}, err
 	}
 	return s.authResult(user, rawRefresh, refresh)
+}
+
+// allowLogin throttles each normalized account identifier and bounds limiter memory.
+func (s *AuthService) allowLogin(login string) bool {
+	now := time.Now()
+	s.loginMu.Lock()
+	defer s.loginMu.Unlock()
+	if len(s.loginAttempts) > 4096 {
+		for key, w := range s.loginAttempts {
+			if now.Sub(w.started) >= time.Minute {
+				delete(s.loginAttempts, key)
+			}
+		}
+		if len(s.loginAttempts) > 4096 {
+			return false
+		}
+	}
+	w := s.loginAttempts[login]
+	if now.Sub(w.started) >= time.Minute {
+		w = loginWindow{started: now}
+	}
+	if w.count >= 5 {
+		s.loginAttempts[login] = w
+		return false
+	}
+	w.count++
+	s.loginAttempts[login] = w
+	return true
 }
 
 func (s *AuthService) Refresh(ctx context.Context, rawRefreshToken string) (domain.AuthResult, error) {

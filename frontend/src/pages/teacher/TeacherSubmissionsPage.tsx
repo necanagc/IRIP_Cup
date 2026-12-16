@@ -11,6 +11,7 @@ import { TeacherSubmissionPanel } from '@/features/teacher-review/TeacherSubmiss
 import { AlertBanner } from '@/shared/components/AlertBanner'
 import { AppShell, type NavTab } from '@/shared/components/AppShell'
 import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
+import { AI_HIGH_THRESHOLD, AI_REVIEW_THRESHOLD } from '@/shared/lib/aiThresholds'
 import { cn } from '@/shared/lib/cn'
 import { extractApiError } from '@/shared/lib/errors'
 import { formatAiProbability, formatDateTime, formatDeadline } from '@/shared/lib/format'
@@ -97,10 +98,10 @@ export function TeacherSubmissionsPage() {
       if (statusFilter !== 'all' && item.display_status !== statusFilter) return false
       if (gostFilter !== 'all' && item.gost_status !== gostFilter) return false
       if (aiFilter === 'queued' && item.ml_status !== 'queued') return false
-      if (aiFilter === 'review' && (item.ai_probability_score === null || item.ai_probability_score < 0.5)) {
+      if (aiFilter === 'review' && (item.ai_probability_score === null || item.ai_probability_score < AI_REVIEW_THRESHOLD)) {
         return false
       }
-      if (aiFilter === 'high' && (item.ai_probability_score === null || item.ai_probability_score < 0.7)) {
+      if (aiFilter === 'high' && (item.ai_probability_score === null || item.ai_probability_score < AI_HIGH_THRESHOLD)) {
         return false
       }
       if (
@@ -186,10 +187,10 @@ export function TeacherSubmissionsPage() {
       userSubtitle="Преподаватель"
       onLogout={logout}
     >
-      <div className={cn('grid grid-cols-1 gap-6', submissionId ? 'lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_436px]' : '')}>
+      <div className={cn('grid grid-cols-1 gap-6', submissionId ? 'lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_436px]' : '')}>
         <div
           className={cn(
-            'space-y-4 rounded-md border border-sdo-border bg-white p-5 sm:p-6',
+            'min-w-0 space-y-4 rounded-md border border-sdo-border bg-white p-5 sm:p-6',
             submissionId ? 'hidden md:block' : '',
           )}
         >
@@ -258,8 +259,8 @@ export function TeacherSubmissionsPage() {
               className="h-9 rounded border border-sdo-input-border bg-white px-3 text-sm text-sdo-text focus:border-sdo-blue focus:outline-none"
             >
               <option value="all">ИИ: все</option>
-              <option value="review">ИИ: от 50%</option>
-              <option value="high">ИИ: от 70%</option>
+              <option value="review">ИИ: от {Math.round(AI_REVIEW_THRESHOLD * 100)}% (проверка)</option>
+              <option value="high">ИИ: от {Math.round(AI_HIGH_THRESHOLD * 100)}% (высокий)</option>
               <option value="queued">ИИ: в очереди</option>
             </select>
 
@@ -396,9 +397,11 @@ export function TeacherSubmissionsPage() {
                           <td
                             className={cn(
                               'px-4 py-3 tabular-nums',
-                              item.ai_probability_score !== null && item.ai_probability_score >= 0.5
-                                ? 'font-bold text-sdo-warning'
-                                : 'font-medium text-sdo-text',
+                              item.ai_probability_score !== null && item.ai_probability_score >= AI_HIGH_THRESHOLD
+                                ? 'font-bold text-sdo-danger'
+                                : item.ai_probability_score !== null && item.ai_probability_score >= AI_REVIEW_THRESHOLD
+                                  ? 'font-bold text-sdo-warning'
+                                  : 'font-medium text-sdo-text',
                             )}
                           >
                             {item.ml_status === 'queued'

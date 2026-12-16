@@ -17,4 +17,5 @@ var (
 	ErrVersionConflict     = errors.New("работа была обновлена, обновите страницу")
 	ErrInternal            = errors.New("внутренняя ошибка сервера")
 	ErrServiceUnavailable  = errors.New("сервис временно недоступен")
+	ErrRateLimited         = errors.New("слишком много запросов, повторите позже")
 )

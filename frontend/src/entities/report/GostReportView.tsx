@@ -73,7 +73,7 @@ export function GostReportView({ report, compact = false }: GostReportViewProps)
         <>
           {!compact ? (
             <div className="hidden max-h-[540px] overflow-auto rounded-md border border-sdo-border md:block">
-              <table className="w-full border-collapse text-left text-sm">
+              <table className="w-full table-fixed border-collapse text-left text-sm">
                 <thead className="sticky top-0 z-10 bg-sdo-surface-subtle text-[11px] font-bold uppercase text-sdo-muted shadow-[inset_0_-1px_0_var(--color-sdo-border)]">
                   <tr>
                     <th className="w-32 px-4 py-2.5">Уровень</th>
@@ -89,7 +89,7 @@ export function GostReportView({ report, compact = false }: GostReportViewProps)
                           {issue.severity === 'error' ? 'Ошибка' : 'Недочёт'}
                         </StatusPill>
                       </td>
-                      <td className="space-y-1 px-4 py-3.5 align-top">
+                      <td className="space-y-1 px-4 py-3.5 align-top wrap-anywhere">
                         <div className="font-semibold text-sdo-text">
                           {issue.chapter || 'Весь документ'}
                         </div>
@@ -99,26 +99,26 @@ export function GostReportView({ report, compact = false }: GostReportViewProps)
                           </div>
                         ) : null}
                       </td>
-                      <td className="space-y-2 px-4 py-3.5 align-top">
+                      <td className="space-y-2 px-4 py-3.5 align-top wrap-anywhere">
                         <p className="font-semibold leading-snug text-sdo-text text-pretty">
                           {issue.message}
                         </p>
                         {(issue.expected || issue.actual) ? (
                           <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-sdo-muted tabular-nums">
                             {issue.expected ? (
-                              <span>
+                              <span className="wrap-anywhere">
                                 Ожидалось: <strong className="font-medium text-sdo-text">{issue.expected}</strong>
                               </span>
                             ) : null}
                             {issue.actual ? (
-                              <span>
+                              <span className="wrap-anywhere">
                                 Фактически: <strong className="font-medium text-sdo-text">{issue.actual}</strong>
                               </span>
                             ) : null}
                           </div>
                         ) : null}
                         {issue.quote ? (
-                          <blockquote className="border-l-2 border-sdo-border pl-3 text-[13px] leading-relaxed text-sdo-muted">
+                          <blockquote className="border-l-2 border-sdo-border pl-3 text-[13px] leading-relaxed text-sdo-muted wrap-anywhere">
                             «{issue.quote}»
                           </blockquote>
                         ) : null}
@@ -137,35 +137,35 @@ export function GostReportView({ report, compact = false }: GostReportViewProps)
             )}
           >
             {filteredIssues.map((issue, idx) => (
-              <li key={`${issue.rule_code}-${issue.paragraph_index ?? 'doc'}-${idx}`} className="space-y-2 py-3.5 text-sm first:pt-1 last:pb-1">
+              <li key={`${issue.rule_code}-${issue.paragraph_index ?? 'doc'}-${idx}`} className="min-w-0 space-y-2 py-3.5 text-sm first:pt-1 last:pb-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <StatusPill tone={issue.severity === 'error' ? 'danger' : 'warning'}>
                     {issue.severity === 'error' ? 'Ошибка' : 'Недочёт'}
                   </StatusPill>
-                  <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
-                    <span className="font-semibold text-sdo-text">{issue.chapter || 'Весь документ'}</span>
+                  <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs tabular-nums">
+                    <span className="font-semibold text-sdo-text wrap-anywhere">{issue.chapter || 'Весь документ'}</span>
                     {issue.paragraph_index !== undefined ? (
                       <span className="text-sdo-muted">Абзац {issue.paragraph_index + 1}</span>
                     ) : null}
                   </div>
                 </div>
-                <p className="font-semibold leading-snug text-sdo-text text-pretty">{issue.message}</p>
+                <p className="font-semibold leading-snug text-sdo-text text-pretty wrap-anywhere">{issue.message}</p>
                 {(issue.expected || issue.actual) ? (
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-sdo-muted tabular-nums">
                     {issue.expected ? (
-                      <span>
+                      <span className="wrap-anywhere">
                         Ожидалось: <strong className="font-medium text-sdo-text">{issue.expected}</strong>
                       </span>
                     ) : null}
                     {issue.actual ? (
-                      <span>
+                      <span className="wrap-anywhere">
                         Фактически: <strong className="font-medium text-sdo-text">{issue.actual}</strong>
                       </span>
                     ) : null}
                   </div>
                 ) : null}
                 {issue.quote ? (
-                  <blockquote className="border-l-2 border-sdo-border pl-3 text-[13px] leading-relaxed text-sdo-muted">
+                  <blockquote className="border-l-2 border-sdo-border pl-3 text-[13px] leading-relaxed text-sdo-muted wrap-anywhere">
                     «{issue.quote}»
                   </blockquote>
                 ) : null}

@@ -188,13 +188,26 @@ func (pc *parseCtx) parseBodyContainer(ctx context.Context, dec *xml.Decoder, in
 		case xml.StartElement:
 			switch t.Name.Local {
 			case "p":
-				para, sectPr, err := pc.parseParagraph(dec, true, inTOCSDT, "", nil)
+				var nestedParas []*Paragraph
+				para, sectPr, err := pc.parseParagraph(dec, true, inTOCSDT, "", func(np *Paragraph) {
+					if np != nil && !np.IsEmpty() {
+						nestedParas = append(nestedParas, np)
+					}
+				})
 				if err != nil {
 					return err
 				}
 				para.Index = len(pc.doc.Paragraphs)
 				para.BlockIndex = len(pc.doc.Blocks)
 				para.SectionIndex = pc.sectionIdx
+				if len(nestedParas) > 0 {
+					for _, np := range nestedParas {
+						np.Index = para.Index
+						np.BlockIndex = para.BlockIndex
+						np.SectionIndex = pc.sectionIdx
+					}
+					para.TextBoxParagraphs = nestedParas
+				}
 				pc.doc.Paragraphs = append(pc.doc.Paragraphs, para)
 				pc.doc.Blocks = append(pc.doc.Blocks, Block{
 					Index:     para.BlockIndex,

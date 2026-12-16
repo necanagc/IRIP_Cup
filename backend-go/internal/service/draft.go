@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -18,6 +19,15 @@ func (s *SubmissionService) CreateDraftCheck(ctx context.Context, actor domain.A
 	fileName, err := validateUpload(input.FileName, input.Data, s.limits)
 	if err != nil {
 		return domain.DraftCheck{}, err
+	}
+	if input.Mode.NeedsAI() {
+		allowed, err := s.redis.AllowDraftCheck(ctx, actor.UserID, 5, time.Minute)
+		if err != nil {
+			return domain.DraftCheck{}, domain.ErrServiceUnavailable
+		}
+		if !allowed {
+			return domain.DraftCheck{}, domain.ErrRateLimited
+		}
 	}
 
 	check := domain.DraftCheck{
@@ -81,6 +91,14 @@ func (s *SubmissionService) GetDraftCheck(ctx context.Context, actor domain.Acto
 }
 
 func (s *SubmissionService) queueDraftAI(ctx context.Context, check domain.DraftCheck, text string) domain.DraftCheck {
+	const maxDraftTextBytes = 2 * 1024 * 1024
+	if len(text) > maxDraftTextBytes {
+		cut := maxDraftTextBytes
+		for cut > 0 && !utf8.RuneStart(text[cut]) {
+			cut--
+		}
+		text = text[:cut]
+	}
 	expiresAt := check.CreatedAt.Add(s.draftTTL)
 	queued := check
 	queued.ExpiresAt = &expiresAt

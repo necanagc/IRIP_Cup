@@ -135,3 +135,17 @@ func (c *profileCache) get(profile domain.GostProfile) (*ProfileConfig, error) {
 	c.mu.Unlock()
 	return cfg, nil
 }
+
+func (c *profileCache) defaultConfig() *ProfileConfig {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	if cfg := c.fallback[domain.DefaultGostProfileCode]; cfg != nil {
+		return cfg
+	}
+	for _, cfg := range c.fallback {
+		if cfg != nil {
+			return cfg
+		}
+	}
+	return &ProfileConfig{}
+}

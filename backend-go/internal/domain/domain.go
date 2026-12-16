@@ -393,6 +393,7 @@ type FileRepository interface {
 }
 
 type RedisRepository interface {
+	AllowDraftCheck(ctx context.Context, userID uuid.UUID, limit int64, window time.Duration) (bool, error)
 	SaveDraftCheck(ctx context.Context, check DraftCheck, ttl time.Duration) error
 	GetDraftCheck(ctx context.Context, checkID uuid.UUID) (DraftCheck, error)
 	UpdateDraftCheckAI(ctx context.Context, checkID uuid.UUID, report AiReport) error

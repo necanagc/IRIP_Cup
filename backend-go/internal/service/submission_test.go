@@ -58,6 +58,10 @@ type fakeRedis struct {
 	jobs   []domain.AIJob
 }
 
+func (f *fakeRedis) AllowDraftCheck(context.Context, uuid.UUID, int64, time.Duration) (bool, error) {
+	return true, nil
+}
+
 var errRedisDown = errors.New("redis: connection refused")
 
 func (f *fakeRedis) EnqueueAIJob(_ context.Context, job domain.AIJob) error {
