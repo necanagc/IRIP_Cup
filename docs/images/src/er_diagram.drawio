@@ -138,7 +138,7 @@
 
         <!-- 6. CheckReport (Middle Right) -->
         <mxCell id="tbl_report" value="CheckReport  (check_reports)" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=32;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;align=left;spacingLeft=12;fillColor=#ecfdf5;strokeColor=#82b366;fontColor=#14532d;swimlaneFillColor=#ffffff;strokeWidth=1.7;" vertex="1" parent="1">
-          <mxGeometry x="1180" y="320" width="400" height="268" as="geometry" />
+          <mxGeometry x="1180" y="268" width="400" height="372" as="geometry" />
         </mxCell>
         <mxCell id="cr_1" value="&lt;b&gt;PK&lt;/b&gt;  id : uuid" style="text;strokeColor=none;fillColor=#f7fcf7;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontFamily=Helvetica;fontSize=10.5;fontColor=#0f172a;" vertex="1" parent="tbl_report">
           <mxGeometry y="32" width="400" height="26" as="geometry" />
@@ -158,14 +158,26 @@
         <mxCell id="cr_6" value="ai_probability_score : float  &lt;i style=&quot;color:#64748b;&quot;&gt;(0.0..1.0, nullable)&lt;/i&gt;" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontFamily=Helvetica;fontSize=10.5;fontColor=#334155;" vertex="1" parent="tbl_report">
           <mxGeometry y="162" width="400" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="cr_7" value="flagged_chunks_json : jsonb" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontFamily=Helvetica;fontSize=10.5;fontColor=#334155;" vertex="1" parent="tbl_report">
+        <mxCell id="cr_6b" value="ai_band : enum  &lt;i style=&quot;color:#64748b;&quot;&gt;(low | review | high, nullable)&lt;/i&gt;" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontFamily=Helvetica;fontSize=10.5;fontColor=#334155;" vertex="1" parent="tbl_report">
           <mxGeometry y="188" width="400" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="cr_8" value="created_at : timestamp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontFamily=Helvetica;fontSize=10.5;fontColor=#334155;" vertex="1" parent="tbl_report">
+        <mxCell id="cr_6c" value="ai_confidence : enum  &lt;i style=&quot;color:#64748b;&quot;&gt;(low | normal, nullable)&lt;/i&gt;" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontFamily=Helvetica;fontSize=10.5;fontColor=#334155;" vertex="1" parent="tbl_report">
           <mxGeometry y="214" width="400" height="26" as="geometry" />
         </mxCell>
+        <mxCell id="cr_6d" value="ml_model_version : text  &lt;i style=&quot;color:#64748b;&quot;&gt;(nullable)&lt;/i&gt;" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontFamily=Helvetica;fontSize=10.5;fontColor=#334155;" vertex="1" parent="tbl_report">
+          <mxGeometry y="240" width="400" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="cr_6e" value="ml_message : text  &lt;i style=&quot;color:#64748b;&quot;&gt;(nullable)&lt;/i&gt;" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontFamily=Helvetica;fontSize=10.5;fontColor=#334155;" vertex="1" parent="tbl_report">
+          <mxGeometry y="266" width="400" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="cr_7" value="flagged_chunks_json : jsonb" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontFamily=Helvetica;fontSize=10.5;fontColor=#334155;" vertex="1" parent="tbl_report">
+          <mxGeometry y="292" width="400" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="cr_8" value="created_at : timestamp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontFamily=Helvetica;fontSize=10.5;fontColor=#334155;" vertex="1" parent="tbl_report">
+          <mxGeometry y="318" width="400" height="26" as="geometry" />
+        </mxCell>
         <mxCell id="cr_9" value="updated_at : timestamp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;fontFamily=Helvetica;fontSize=10.5;fontColor=#334155;" vertex="1" parent="tbl_report">
-          <mxGeometry y="240" width="400" height="28" as="geometry" />
+          <mxGeometry y="344" width="400" height="28" as="geometry" />
         </mxCell>
 
         <!-- 7. TeacherComment (Bottom Center) -->
@@ -192,7 +204,7 @@
         </mxCell>
 
         <!-- Key Invariants Note Box (Bottom Right) -->
-        <mxCell id="notes_box" value="&lt;b style=&quot;font-size:11.5px;color:#1e293b;&quot;&gt;Ключевые инварианты данных (MVP)&lt;/b&gt;&lt;br/&gt;&lt;span style=&quot;font-size:10.5px;color:#334155;&quot;&gt;• 1 преднастроенный &lt;b&gt;Topic&lt;/b&gt;; перезапись сдачи (нет истории версий)&lt;br/&gt;• Статусы в UI: нет записи → «Не сдана»;&lt;br/&gt;&amp;nbsp;&amp;nbsp;pending / checked → «Не оценена»; evaluated → «Оценена»&lt;br/&gt;• Конфликт версий: несовпадение &lt;b&gt;uploaded_at&lt;/b&gt; при комментарии&lt;br/&gt;&amp;nbsp;&amp;nbsp;возвращает &lt;b&gt;409 Conflict&lt;/b&gt;&lt;br/&gt;• Воркер переводит pending → checked (не затирает evaluated)&lt;br/&gt;• Черновые проверки не пишутся в PostgreSQL (Redis TTL 15м)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingTop=12;spacingLeft=14;spacingRight=12;fontFamily=Helvetica;fillColor=#f8fafc;strokeColor=#94a3b8;strokeWidth=1.5;dashed=1;dashPattern=5 3;" vertex="1" parent="1">
+        <mxCell id="notes_box" value="&lt;b style=&quot;font-size:11.5px;color:#1e293b;&quot;&gt;Ключевые инварианты данных (MVP)&lt;/b&gt;&lt;br/&gt;&lt;span style=&quot;font-size:10.5px;color:#334155;&quot;&gt;• 1 преднастроенный &lt;b&gt;Topic&lt;/b&gt;; перезапись сдачи (нет истории версий)&lt;br/&gt;• Статусы в UI: нет записи → «Не сдана»;&lt;br/&gt;&amp;nbsp;&amp;nbsp;pending / checked → «Не оценена»; evaluated → «Оценена»&lt;br/&gt;• Конфликт версий: несовпадение &lt;b&gt;uploaded_at&lt;/b&gt; при комментарии&lt;br/&gt;&amp;nbsp;&amp;nbsp;возвращает &lt;b&gt;409 Conflict&lt;/b&gt;&lt;br/&gt;• Воркер переводит pending → checked (не затирает evaluated)&lt;br/&gt;• Черновые ИИ-проверки не пишутся в PostgreSQL (Redis TTL 15м)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingTop=12;spacingLeft=14;spacingRight=12;fontFamily=Helvetica;fillColor=#f8fafc;strokeColor=#94a3b8;strokeWidth=1.5;dashed=1;dashPattern=5 3;" vertex="1" parent="1">
           <mxGeometry x="1180" y="704" width="400" height="190" as="geometry" />
         </mxCell>
 
