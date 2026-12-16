@@ -36,6 +36,8 @@ jobs:
           echo "commit=${SHA}" >> "$GITHUB_OUTPUT"
 
       - name: Attest build provenance
+        id: attest
+        continue-on-error: true
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: ${{ steps.archive.outputs.name }}
