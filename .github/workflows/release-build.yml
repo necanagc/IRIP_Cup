@@ -1,0 +1,57 @@
+name: Build & Attest Release Archive
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag, or commit SHA to archive (defaults to current branch)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+jobs:
+  build-archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Create source archive from commit
+        id: archive
+        run: |
+          SHA="$(git rev-parse HEAD)"
+          SHORT_SHA="${SHA:0:7}"
+          ARCHIVE_NAME="IRIP_Cup-${SHORT_SHA}.zip"
+          git archive --format=zip --prefix=IRIP_Cup/ -o "${ARCHIVE_NAME}" "${SHA}"
+          HASH="$(sha256sum "${ARCHIVE_NAME}" | awk '{print $1}')"
+          echo "name=${ARCHIVE_NAME}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${HASH}" >> "$GITHUB_OUTPUT"
+          echo "commit=${SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: ${{ steps.archive.outputs.name }}
+
+      - name: Upload release archive artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: IRIP_Cup-release-${{ steps.archive.outputs.commit }}
+          path: ${{ steps.archive.outputs.name }}
+          if-no-files-found: error
+
+      - name: Print submission summary
+        run: |
+          {
+            echo "### Сборка архива для сдачи"
+            echo "- **Файл:** \`${{ steps.archive.outputs.name }}\`"
+            echo "- **Коммит (40 символов):** \`${{ steps.archive.outputs.commit }}\`"
+            echo "- **SHA-256:** \`${{ steps.archive.outputs.sha256 }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
